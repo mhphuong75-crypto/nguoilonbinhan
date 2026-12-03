@@ -171,6 +171,7 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
 <main class="wrap" id="body"></main>
 </div>
 
+<script src="lead-care.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const URL_="https://fxxgfihjirxbfmhwarkl.supabase.co";
@@ -2877,7 +2878,7 @@ async function render(){
 
    +'<div class="zone" id="zdom">'
    +'<div class="dom" data-dom="tangtruong">'+SEC("Tăng trưởng — lead theo nguồn & cơ sở · đối tác")+leadNguonCard+partnerCard+'</div>'
-   +'<div class="dom" data-dom="tuyensinh">'+SEC("Tuyển sinh — đăng ký · nhập học · kế hoạch từng cơ sở")+'<div id="ts-live"></div><details class="card"><summary>Phễu và hồ sơ tuyển sinh</summary>'+hsCard+dsCard+depCard+choCard+cohCard+ctCard+'</details></div>'
+   +'<div class="dom" data-dom="tuyensinh">'+SEC("Tuyển sinh — đăng ký · nhập học · kế hoạch từng cơ sở")+'<div id="ts-live"></div><div id="lead-care-audit"></div><details class="card"><summary>Phễu và hồ sơ tuyển sinh</summary>'+hsCard+dsCard+depCard+choCard+cohCard+ctCard+'</details></div>'
    +'<div class="dom" data-dom="ketnoi">'+SEC("Kết nối phụ huynh — thẻ chăm sóc")+caCard+'</div>'
    +'<div class="dom" data-dom="hocsinhnghi">'+SEC("Học sinh nghỉ — tháng này + xu hướng 3 tháng · đã lắng nghe (exit) · nghỉ liên tục · CRM nguồn sống")+churnMoiCard+'<div id="exit-compact"></div>'+nganNgayCard+ngCard+'</div>'
    +'<div class="dom" data-dom="tomia">'+SEC("Tomia — an toàn/sự cố · điểm danh")+scCard+ddCard+ngayCard+bdCard+'</div>'
@@ -2891,6 +2892,7 @@ async function render(){
       +' · đổi thời gian <b>không</b> gọi lại máy chủ, đổi campus chỉ gọi lại <b>2</b>/25 nguồn.';}
   mountExitListening(nghiLyDoCrm,CP,String(homNay).slice(0,10),!!KQ[TEN_NGUON.indexOf("v_nghi_lydo")]?.error);
   apDungChe();
+  if(window.NLBALeadCare) NLBALeadCare.mount(sb,CP,homNay);
   TuyenSinh.mount({crm:nhapHocCRM||[],crmMeta:crmNHMeta,crmError:crmNHError,
     tomia:nhapHoc||[],tomiaError:!!KQ[TEN_NGUON.indexOf("mv_nhap_hoc")]?.error,
     source:tsSource,targets:ct||[],targetError:!!KQ[TEN_NGUON.indexOf("chi_tieu")]?.error,CP,homNay});
@@ -3586,5 +3588,6 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
 </script>
 
 </body></html>
+
 
 
