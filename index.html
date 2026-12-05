@@ -166,19 +166,135 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
     <button data-dom="checklist">Checklist</button>
     <button data-dom="channel">Channel</button>
     <button data-dom="nhansu">Nhân sự</button>
+    <button data-dom="duyet">Duyệt</button>
   </div></div>
 </div></header>
 <main class="wrap" id="body"></main>
 </div>
 
 <script src="lead-care.js"></script>
+<script>
+// b111: Hộp duyệt Campaign Desk — bài đăng chờ duyệt + thẻ quyết định. Chỉ gọi RPC cd_* (không ghi thẳng bảng).
+window.CDDuyet=(function(){
+  var SB=null, root=null;
+  var esc=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");};
+  var link=function(u,t){u=String(u||"");return /^https?:\/\//i.test(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(t||u)+'</a>':esc(t||u);};
+  var anh=function(u){u=String(u||"");return /^https?:\/\/.+\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u)?'<img src="'+esc(u)+'" alt="" loading="lazy" style="max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--line);margin:4px 8px 4px 0">':"";};
+  var gio=function(t){if(!t)return"—";var d=new Date(t);return isNaN(d)?"—":d.toLocaleString("vi-VN",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});};
+  var TEN={nhap:"Nháp",cho_duyet:"Chờ duyệt",da_duyet:"Đã duyệt — chờ hẹn giờ",tra_lai:"Trả lại",da_hen_gio:"Đã hẹn giờ trên Meta",da_dang:"Đã đăng",huy:"Huỷ",da_quyet:"Đã quyết",da_lam:"Đã làm",da_danh_gia:"Đã đánh giá",cho_xac_nhan:"Chờ xác nhận"};
+  var LOAI={anh:"Ảnh",album:"Album",clip:"Clip",chu:"Chữ"};
+  var arr=function(v){return Array.isArray(v)?v:[];};
+  var btn='font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card,transparent);color:inherit;cursor:pointer;margin:4px 6px 0 0';
+  var btnOk='font:inherit;border:0;border-radius:8px;padding:6px 14px;background:var(--accent);color:#fff;cursor:pointer;margin:4px 6px 0 0';
+
+  function theBai(p,vai){
+    var kt=arr(p.kiem_tra), dat=kt.filter(function(k){return k&&k.dat===true;}).length;
+    var h='<section class="card" data-post="'+esc(p.id)+'">'
+      +'<h2>'+esc(p.tieu_de)+'</h2>'
+      +'<p class="sub">'+esc(TEN[p.status]||p.status)+' · '+esc(p.kenh)+' · '+esc(LOAI[p.loai]||p.loai)
+      +(p.campus?' · '+esc(p.campus):'')+(p.campaign_name?' · '+esc(p.campaign_name):'')
+      +' · đăng đề xuất: <b>'+esc(gio(p.gio_dang_de_xuat))+'</b>'+(p.phien_ban>1?' · bản '+esc(p.phien_ban):'')+'</p>';
+    if(p.ly_do)h+='<p class="leg"><b>Vì sao bài này:</b> '+esc(p.ly_do)+'</p>';
+    var tk=arr(p.ban_thiet_ke);
+    if(tk.length)h+='<div>'+tk.map(function(x){return anh(x&&x.link);}).join("")+'</div><p class="leg">Bản dựng: '+tk.map(function(x){return link(x&&x.link,x&&x.ten);}).join(" · ")+'</p>';
+    h+='<div style="white-space:pre-wrap;border-left:3px solid var(--line);padding:6px 12px;margin:8px 0">'+esc(p.caption)+'</div>';
+    var cl=arr(p.chat_lieu);
+    if(cl.length)h+='<p class="leg">Chất liệu gốc: '+cl.map(function(x){return link(x&&x.link,x&&x.ten)+(x&&x.ghi_chu?' ('+esc(x.ghi_chu)+')':'');}).join(" · ")+'</p>';
+    if(kt.length)h+='<details><summary>Soát trước khi trình: đạt '+dat+'/'+kt.length+'</summary><ul>'+kt.map(function(k){return '<li>'+(k&&k.dat?'✓ ':'✗ ')+esc(k&&k.cong)+(k&&k.ghi_chu?' — '+esc(k.ghi_chu):'')+'</li>';}).join("")+'</ul></details>';
+    if(p.ghi_chu_duyet)h+='<p class="leg"><b>Ghi chú duyệt:</b> '+esc(p.ghi_chu_duyet)+(p.duyet_boi?' — '+esc(p.duyet_boi):'')+'</p>';
+    if(p.link_bai_dang)h+='<p class="leg">Bài trên Meta: '+link(p.link_bai_dang)+'</p>';
+    if(p.status==="cho_duyet"&&vai==="duyet"){
+      h+='<textarea data-gc rows="2" placeholder="Ghi chú (bắt buộc khi trả lại)" style="width:100%;font:inherit;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px;background:transparent;color:inherit"></textarea>'
+        +'<button style="'+btnOk+'" data-act="duyet">Duyệt</button><button style="'+btn+'" data-act="tralai">Trả lại để sửa</button>';
+    } else if(p.status==="da_duyet"){
+      h+='<p class="leg">Người phụ trách hẹn giờ bài này trong Meta Business Suite, rồi bấm:</p><button style="'+btn+'" data-act="hengio">Đã hẹn giờ trên Meta</button>';
+    } else if(p.status==="da_hen_gio"){
+      h+='<input data-link placeholder="Dán link bài đã đăng (không bắt buộc)" style="width:100%;font:inherit;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px;background:transparent;color:inherit"><button style="'+btn+'" data-act="dadang">Đã đăng</button>';
+    }
+    h+='<p class="leg" data-msg style="color:var(--warn)"></p></section>';
+    return h;
+  }
+
+  function theQuyetDinh(s,vai){
+    var op=arr(s.options), ev=arr(s.evidence);
+    var h='<section class="card" data-slip="'+esc(s.id)+'"><h2>'+esc(s.title)+'</h2>'
+      +'<p class="sub">'+esc(TEN[s.status]||s.status)+(s.week_start?' · tuần '+esc(s.week_start):'')+(s.deadline?' · hạn '+esc(s.deadline):'')+'</p>';
+    if(s.decision)h+='<p class="leg">'+esc(s.decision)+'</p>';
+    if(ev.length)h+='<details><summary>Bằng chứng ('+ev.length+')</summary><ul>'+ev.map(function(e){return '<li>'+esc(e&&(e.mo_ta||e.text||JSON.stringify(e)))+(e&&e.nguon?' — '+esc(e.nguon):'')+'</li>';}).join("")+'</ul></details>';
+    if(s.challenger_verdict)h+='<p class="leg"><b>Challenger:</b> '+esc(s.challenger_verdict)+(s.challenger_notes?' — '+esc(s.challenger_notes):'')+'</p>';
+    if(s.status==="cho_duyet"&&vai==="duyet"){
+      h+='<textarea data-gc rows="2" placeholder="Ghi chú (bắt buộc khi trả lại)" style="width:100%;font:inherit;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px;background:transparent;color:inherit"></textarea>';
+      h+=op.map(function(o){return '<button style="'+btnOk+'" data-act="chon" data-ma="'+esc(o&&o.ma)+'" title="'+esc(o&&o.mo_ta)+'">'+esc(o&&(o.ten||o.ma))+'</button>';}).join("");
+      h+='<button style="'+btn+'" data-act="tralaithe">Trả lại</button>';
+      if(op.length)h+='<ul class="leg">'+op.map(function(o){return '<li><b>'+esc(o&&(o.ten||o.ma))+':</b> '+esc(o&&o.mo_ta)+'</li>';}).join("")+'</ul>';
+    } else if(s.chosen_option){h+='<p class="leg"><b>Đã chọn:</b> '+esc(s.chosen_option)+(s.decided_by?' — '+esc(s.decided_by):'')+'</p>';}
+    h+='<p class="leg" data-msg style="color:var(--warn)"></p></section>';
+    return h;
+  }
+
+  async function tai(){
+    if(!root)return;
+    root.innerHTML='<p class="sub">Đang tải hộp duyệt…</p>';
+    try{
+      var v=await SB.rpc("cd_vai_tro");
+      var vai=v&&v.data;
+      if(!vai){root.innerHTML='<div class="card"><h2>Hộp duyệt Campaign Desk</h2><p class="sub">Email này chưa có trong danh sách người duyệt. Nhắn Phương để được thêm.</p></div>';return;}
+      var rs=await Promise.all([
+        SB.from("campaign_posts").select("*").order("gio_dang_de_xuat",{ascending:true,nullsFirst:false}).limit(200),
+        SB.from("decision_slips").select("*").eq("decision_group","Campaign Desk").order("created_at",{ascending:false}).limit(100)
+      ]);
+      if(rs[0].error||rs[1].error)throw new Error((rs[0].error||rs[1].error).message);
+      var P=rs[0].data||[], S=rs[1].data||[];
+      var nhom=function(st){return P.filter(function(p){return st.indexOf(p.status)>=0;});};
+      var cho=nhom(["cho_duyet"]), duyet=nhom(["da_duyet"]), hen=nhom(["da_hen_gio"]), xong=nhom(["da_dang","tra_lai","huy"]);
+      var sCho=S.filter(function(s){return s.status==="cho_duyet";}), sXong=S.filter(function(s){return s.status!=="cho_duyet";});
+      var h='<p class="sub">Bạn: <b>'+(vai==="duyet"?"người duyệt":"người xem")+'</b> · Chờ duyệt: <b>'+cho.length+'</b> bài, <b>'+sCho.length+'</b> thẻ · Chờ hẹn giờ: <b>'+duyet.length+'</b> · Đã hẹn giờ: <b>'+hen.length+'</b>'
+        +' · <button style="'+btn+'" data-act="tailai">↻ Tải lại hộp</button></p>';
+      h+='<h3 style="margin:18px 4px 4px">Bài chờ duyệt</h3>'+(cho.length?cho.map(function(p){return theBai(p,vai);}).join(""):'<p class="sub">Chưa có bài nào chờ duyệt. Claude đưa bài vào đây khi có chất liệu mới.</p>');
+      h+='<h3 style="margin:18px 4px 4px">Thẻ quyết định chờ duyệt</h3>'+(sCho.length?sCho.map(function(s){return theQuyetDinh(s,vai);}).join(""):'<p class="sub">Chưa có thẻ nào. Tối đa 7 thẻ mỗi tuần.</p>');
+      if(duyet.length||hen.length)h+='<h3 style="margin:18px 4px 4px">Đã duyệt — cần hẹn giờ / xác nhận đã đăng</h3>'+duyet.concat(hen).map(function(p){return theBai(p,vai);}).join("");
+      if(xong.length||sXong.length)h+='<details class="card"><summary>Đã xong / trả lại ('+(xong.length+sXong.length)+')</summary>'+xong.map(function(p){return theBai(p,vai);}).join("")+sXong.map(function(s){return theQuyetDinh(s,vai);}).join("")+'</details>';
+      root.innerHTML=h;
+    }catch(e){
+      root.innerHTML='<div class="card" style="border-color:var(--warn)"><h2>Không đọc được hộp duyệt</h2><p class="sub">'+esc(e&&e.message||e)+'</p></div>';
+    }
+  }
+
+  async function bam(e){
+    var b=e.target.closest("button[data-act]"); if(!b||!root.contains(b))return;
+    var act=b.dataset.act; if(act==="tailai"){tai();return;}
+    var card=b.closest("section"), msg=card&&card.querySelector("[data-msg]");
+    var gc=card&&card.querySelector("[data-gc]"), ghi=gc?gc.value.trim():"";
+    var r;
+    b.disabled=true;
+    try{
+      if(act==="duyet")r=await SB.rpc("cd_duyet_bai",{p_id:+card.dataset.post,p_quyet:"da_duyet",p_ghi_chu:ghi||null});
+      else if(act==="tralai"){if(!ghi){msg.textContent="Ghi lý do trả lại trước đã.";b.disabled=false;return;}
+        r=await SB.rpc("cd_duyet_bai",{p_id:+card.dataset.post,p_quyet:"tra_lai",p_ghi_chu:ghi});}
+      else if(act==="hengio")r=await SB.rpc("cd_danh_dau_bai",{p_id:+card.dataset.post,p_trang_thai:"da_hen_gio",p_link:null});
+      else if(act==="dadang"){var li=card.querySelector("[data-link]");r=await SB.rpc("cd_danh_dau_bai",{p_id:+card.dataset.post,p_trang_thai:"da_dang",p_link:(li&&li.value.trim())||null});}
+      else if(act==="chon")r=await SB.rpc("cd_quyet_the",{p_id:+card.dataset.slip,p_phuong_an:b.dataset.ma,p_ghi_chu:ghi||null});
+      else if(act==="tralaithe"){if(!ghi){msg.textContent="Ghi lý do trả lại trước đã.";b.disabled=false;return;}
+        r=await SB.rpc("cd_quyet_the",{p_id:+card.dataset.slip,p_phuong_an:"tra_lai",p_ghi_chu:ghi});}
+      if(r&&r.error)throw new Error(r.error.message);
+      tai();
+    }catch(err){ if(msg)msg.textContent="Chưa lưu được: "+(err&&err.message||err); b.disabled=false; }
+  }
+
+  return {mount:function(sb){
+    SB=sb; var el=document.getElementById("cd-duyet"); if(!el)return;
+    root=el; if(!root.dataset.bound){root.addEventListener("click",bam);root.dataset.bound="1";}
+    tai();
+  }};
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const URL_="https://fxxgfihjirxbfmhwarkl.supabase.co";
 const KEY_="sb_publishable_nDc9MwY0OHuWCBXhc7XqqQ_4_kRsR-T";
 const sb=supabase.createClient(URL_,KEY_);
 function mountExitListening(source,initialCampus,through,sourceError){const root=document.getElementById('exit-compact');if(!root)return;root.innerHTML='<style>\n#exit-compact{--paper:light-dark(#fff,#202927);--ink:light-dark(#192622,#edf3f0);--muted:light-dark(#62756d,#b4c5bd);--line:light-dark(#dbe3df,#45574e);--bg:light-dark(#f2f6f4,#14201b);--green:light-dark(#507c29,#b3d991);font:16px/1.5 system-ui;color:var(--ink);background:var(--bg);padding:24px;border-radius:18px}#exit-compact *{box-sizing:border-box}#exit-compact h2,#exit-compact h3{font-weight:500;margin:0 0 12px}#exit-compact .nav{display:flex;gap:24px;flex-wrap:wrap;color:var(--muted);margin-bottom:24px}#exit-compact .nav strong{color:var(--ink)}#exit-compact section{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:18px}#exit-compact .meta{color:var(--muted);margin:8px 0 18px}#exit-compact select,#exit-compact button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:inherit}#exit-compact .num{border:0;color:var(--green);padding:6px}#exit-compact .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}#exit-compact .kpi{border-left:2px solid var(--line);padding:0 16px}#exit-compact .kpi strong{display:block;font-size:30px;font-weight:500}#exit-compact .scroll{overflow-x:auto}#exit-compact table{border-collapse:collapse;width:100%;font-size:14px}#exit-compact th,#exit-compact td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}#exit-compact th{font-weight:500;color:var(--muted)}#exit-compact summary{cursor:inherit;font-weight:500;padding:12px 0}#exit-compact .reason{display:grid;grid-template-columns:minmax(160px,1fr) 1fr 90px;gap:16px;align-items:center;margin:12px 0}#exit-compact .track{background:var(--bg);height:10px;border-radius:5px}#exit-compact .track i{display:block;background:var(--green);height:10px;border-radius:5px}#exit-compact .reason button{text-align:left;border:0;padding:4px 0}#exit-compact [hidden]{display:none!important}#exit-compact .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}@media(max-width:600px){#exit-compact{padding:12px}#exit-compact section{padding:16px}#exit-compact .kpis{grid-template-columns:1fr 1fr}#exit-compact .reason{grid-template-columns:1fr 70px}#exit-compact .track{display:none}}\n</style><section><h2>Học sinh nghỉ — theo dõi lắng nghe</h2><div class="meta">01/04/2026–<span id="exit-through"></span> · Nguồn CRM Học sinh · gồm cả học sinh tốt nghiệp</div><div class="controls"><label>Campus <select id="campus"><option value="">Toàn hệ thống</option></select></label><label>Phạm vi <select id="scope"><option value="all">Tất cả — gồm cả tốt nghiệp</option><option value="core">Loại kết thúc ngắn ngày / rút cọc — vẫn gồm tốt nghiệp</option></select></label></div><div class="kpis" id="kpis"></div><div class="meta">Tỷ lệ đã lắng nghe = số đã hoàn thành / tổng học sinh có ngày thôi học trong phạm vi, gồm cả tốt nghiệp. Chưa tích hoàn thành hoặc để trống đều tính là chưa lắng nghe.</div><div class="scroll" id="campuses"></div></section>\n<section><h3>Lý do nghỉ được ghi nhận</h3><div id="reasons"></div><div class="meta">Phân tích lý do loại tốt nghiệp; tỷ lệ tính trên tổng HS cần lắng nghe đang chọn. Một hồ sơ có thể có nhiều lý do. “Nghỉ học” hoặc ô trống chưa cho biết nguyên nhân cụ thể.</div></section>\n<section><details id="records"><summary class="cursor-interaction">Xem danh sách hồ sơ nghỉ <span id="count"></span></summary><div class="controls"><label>Trạng thái <select id="status"><option value="all">Tất cả</option><option value="done">Đã lắng nghe</option><option value="pending">Chưa lắng nghe</option></select></label><button type="button" id="clear" class="cursor-interaction">Bỏ lọc danh sách</button></div><div class="meta" id="selection"></div><div class="scroll" id="list" aria-live="polite"></div><button type="button" id="more" class="cursor-interaction">Xem thêm 20 hồ sơ</button></details></section>\n<div class="meta">Trạng thái hiện tại phản ánh việc ghi nhận lắng nghe trên CRM; chưa có ngày và kết quả trao đổi để đánh giá đúng hạn hoặc hiệu quả giữ chân.</div>\n';const $=id=>root.querySelector('#'+id),rows=(source||[]).filter(r=>String(r.ngay_thoi_hoc||'').slice(0,10)>='2026-04-01'&&String(r.ngay_thoi_hoc||'').slice(0,10)<=through).map(r=>({...r})),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase(),grad=r=>norm(r.ly_do).includes('tot nghiep')&&!norm(r.ly_do).includes('khong phai tot nghiep'),special=r=>/ngan ngay|ngan han|rut coc|khong nhap hoc/.test(norm(r.ly_do)),st=r=>r.da_lang_nghe===true?'done':'pending',pct=(n,d)=>d?(100*n/d).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':'—',names={done:'Đã lắng nghe',pending:'Chưa lắng nghe'},labels={graduate:'Tốt nghiệp',move:'Chuyển nhà / khu vực',finance:'Tài chính',short:'Kết thúc khoá ngắn ngày',withdraw:'Không nhập học / rút cọc',generic:'Chỉ ghi “Nghỉ học”',missing:'Chưa ghi lý do'};let reason='',limit=20;rows.forEach(r=>r.campus=(r.campus||'CHƯA GẮN CAMPUS').replace(/^Campus\s+/i,'').toUpperCase());const cp=[...new Set(rows.map(r=>r.campus))].sort((a,b)=>a.localeCompare(b,'vi'));['BITIS','CỦ CHI','HOÀNG VĂN THỤ','HỒ TÂY','KIM MÃ','LINH ĐÀM','NGUYỄN TRỌNG TUYỂN','PHAN CHU TRINH','QUẢNG AN','QUỐC TỬ GIÁM','TÂN ĐỊNH','TÂN THUẬN','THẢO ĐIỀN','VSIP','VƯỜN ĐÀO'].forEach(c=>{if(!cp.includes(c))cp.push(c)});cp.sort((a,b)=>a.localeCompare(b,'vi'));cp.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('campus').appendChild(o)});function tags(r){if(grad(r))return['graduate'];const n=norm(r.ly_do),a=[];if(!n)return['missing'];if(/chuyen nha|khu vuc/.test(n))a.push('move');if(n.includes('tai chinh'))a.push('finance');if(/ngan ngay|ngan han/.test(n))a.push('short');if(/rut coc|khong nhap hoc/.test(n))a.push('withdraw');return a.length?a:['generic']}function base(){return rows.filter(r=>(!$('campus').value||r.campus===$('campus').value)&&($('scope').value==='all'||!special(r)))}function stats(a){return [a.length,...Object.keys(names).map(k=>a.filter(r=>st(r)===k).length)]}function list(){const a=base().filter(r=>(!reason||tags(r).includes(reason))&&($('status').value==='all'||st(r)===$('status').value));$('count').textContent='('+a.length+')';$('selection').textContent=($('campus').value||'Toàn hệ thống')+(reason?' · '+labels[reason]:'');$('list').innerHTML='<table><thead><tr><th>Mã học sinh</th><th>Học sinh</th><th>Campus</th><th>Ngày thôi học</th><th>Lắng nghe</th><th>Lý do CRM</th></tr></thead><tbody>'+a.slice(0,limit).map(r=>'<tr>'+[r.ma_hs,r.ten_hs,r.campus,r.ngay_thoi_hoc,names[st(r)],r.ly_do||'Chưa ghi lý do'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';$('more').hidden=a.length<=limit}function render(){const a=base(),s=stats(a);$('kpis').innerHTML=['Tổng HS cần lắng nghe','Đã lắng nghe','Chưa lắng nghe','Tỷ lệ đã lắng nghe'].map((l,i)=>'<div class="kpi">'+l+'<strong>'+(i===3?pct(s[1],s[0]):s[i])+'</strong></div>').join('');$('campuses').innerHTML='<table><thead><tr><th>Campus</th><th>Hồ sơ</th><th>Đã lắng nghe</th><th>Chưa lắng nghe</th><th>Tỷ lệ</th></tr></thead><tbody>'+cp.filter(c=>!$('campus').value||c===$('campus').value).map(c=>{const x=stats(a.filter(r=>r.campus===c));return '<tr><td>'+esc(c)+'</td>'+x.map((v,i)=>'<td><button type="button" class="num cursor-interaction" data-campus="'+esc(c)+'" data-status="'+['all','done','pending'][i]+'">'+v+'</button></td>').join('')+'<td>'+pct(x[1],x[0])+'</td></tr>'}).join('')+'</tbody></table>';$('reasons').innerHTML=Object.keys(labels).filter(k=>k!=='graduate').map(k=>({k,n:a.filter(r=>!grad(r)&&tags(r).includes(k)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).map(x=>'<div class="reason"><button type="button" class="cursor-interaction" data-reason="'+x.k+'">'+labels[x.k]+'</button><div class="track"><i style="width:'+100*x.n/a.length+'%"></i></div><span>'+x.n+' · '+pct(x.n,a.length)+'</span></div>').join('');list()}root.addEventListener('change',e=>{limit=20;if(e.target.id!=='status'){reason='';$('status').value='all';$('records').open=false;render()}else list()});root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.campus){$('campus').value=b.dataset.campus;$('status').value=b.dataset.status;reason='';limit=20;render();$('records').open=true;$('records').scrollIntoView({block:'start',behavior:'smooth'})}else if(b.dataset.reason){reason=b.dataset.reason;$('status').value='all';limit=20;list();$('records').open=true;$('records').scrollIntoView({block:'start',behavior:'smooth'})}else if(b.id==='clear'){reason='';$('status').value='all';limit=20;list()}else if(b.id==='more'){limit+=20;list()}});$('exit-through').textContent=through.split('-').reverse().join('/');if(initialCampus){const c=String(initialCampus).replace(/^Campus\s+/i,'').toUpperCase();if(cp.includes(c))$('campus').value=c;}render();if(sourceError){$('kpis').innerHTML='<p class="meta">Chưa tải được dữ liệu nghỉ học từ CRM. Bấm Tải lại số để thử lại.</p>';$('campuses').innerHTML='';$('reasons').innerHTML='';$('records').hidden=true;}}
-const BUILD="2026-11-28 · b110-tomia-query-timeout-fix";
+const BUILD="2026-12-05 · b111-hop-duyet-campaign-desk";
 const $=id=>document.getElementById(id);
 
 // ===== b23: DAU CHAN — do AI vao, XEM GI, BAO LAU =====
@@ -2885,6 +3001,7 @@ async function render(){
    +'<div class="dom" data-dom="checklist">'+SEC("Checklist SUPA")+spCard+'</div>'
    +'<div class="dom" data-dom="channel">'+SEC("Channel — Meta · việc PH làm trên web · ai giơ tay · Website · Google · Messenger")+metaCard+cmpCard+evCard+wCard+webCard+chanCard+kwCard+nearCard+pageCard+hrCard+'</div>'
    +'<div class="dom" data-dom="nhansu">'+SEC("Nhân sự & hiệu quả lương")+nhanSuHTML+'</div>'
+   +'<div class="dom" data-dom="duyet">'+SEC("Duyệt — bài đăng & thẻ quyết định Campaign Desk")+'<div id="cd-duyet"></div></div>'
    +'</div>';
   if(KHO&&KHO.t){const gio=KHO.t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
     const phut=Math.round((Date.now()-KHO.t.getTime())/60000);
@@ -2893,12 +3010,13 @@ async function render(){
   mountExitListening(nghiLyDoCrm,CP,String(homNay).slice(0,10),!!KQ[TEN_NGUON.indexOf("v_nghi_lydo")]?.error);
   apDungChe();
   if(window.NLBALeadCare) NLBALeadCare.mount(sb,CP,homNay);
+  try{ if(window.CDDuyet) CDDuyet.mount(sb); }catch(e){ console.error('CDDuyet',e); }
   TuyenSinh.mount({crm:nhapHocCRM||[],crmMeta:crmNHMeta,crmError:crmNHError,
     tomia:nhapHoc||[],tomiaError:!!KQ[TEN_NGUON.indexOf("mv_nhap_hoc")]?.error,
     source:tsSource,targets:ct||[],targetError:!!KQ[TEN_NGUON.indexOf("chi_tieu")]?.error,CP,homNay});
 }
 
-let CHE="1", DOM=['tuyensinh','tangtruong','ketnoi','hocsinhnghi','tomia','checklist','channel','nhansu'].includes(new URLSearchParams(location.search).get('mang'))?new URLSearchParams(location.search).get('mang'):null;   // DOM=null: dang o che do doc (1/2/3). DOM!=null: dang o tab mang.
+let CHE="1", DOM=['tuyensinh','tangtruong','ketnoi','hocsinhnghi','tomia','checklist','channel','nhansu','duyet'].includes(new URLSearchParams(location.search).get('mang'))?new URLSearchParams(location.search).get('mang'):null;   // DOM=null: dang o che do doc (1/2/3). DOM!=null: dang o tab mang.
 function apDungChe(){
   const dom=!!DOM;
   ["1","2","3"].forEach(z=>{const el=$("z"+z); if(el) el.className="zone"+(!dom&&z===CHE?" on":"")});
