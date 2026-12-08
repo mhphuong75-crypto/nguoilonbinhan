@@ -21,6 +21,14 @@ jobs:
           python-version: "3.11"
       - run: pip install google-auth requests openpyxl
 
+      - name: Boc bao vang Tomia trong kho
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -u scripts/tomia_absence.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+
       - name: Boc file Tomia trong kho
         timeout-minutes: 30
         run: python -u scripts/tomia.py
