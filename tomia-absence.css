@@ -1,0 +1,37 @@
+#tomia-absence .ta-filters{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:20px 0}
+#tomia-absence label{display:grid;gap:6px;font-size:14px}
+#tomia-absence input,#tomia-absence select,#tomia-absence button{font:inherit;min-height:42px;padding:9px 12px;border:1px solid var(--line,#dce3e0);border-radius:8px;background:#fff;color:var(--ink,#223a30)}
+#tomia-absence input:focus,#tomia-absence select:focus,#tomia-absence button:focus-visible,#tomia-absence summary:focus-visible{outline:3px solid #afd3bd;outline-offset:3px}
+#tomia-absence [data-ta-search]{width:280px;min-width:220px}
+#tomia-absence [data-ta-refresh]{background:#276143;color:#fff;border-color:#276143;cursor:pointer}
+#tomia-absence .ta-note{color:var(--muted,#5c6f65);font-size:14px;line-height:1.6}
+#tomia-absence [data-ta-source]{background:#f3f6f4;border-radius:10px;padding:12px 16px}
+#tomia-absence .ta-overview{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+#tomia-absence .ta-overview>div{background:#f0f6f2;border:1px solid #dbe8df;padding:16px;border-radius:12px}
+#tomia-absence .ta-overview b{display:block;font-size:19px;line-height:1.4}
+#tomia-absence .ta-overview span{display:block;font-size:14px;color:#5c6f65;margin-top:5px}
+#tomia-absence .ta-guide{font-size:15px;line-height:1.7;color:#51685a}
+#tomia-absence .ta-policy{margin:10px 0 18px;font-size:14px;color:#51685a}
+#tomia-absence .ta-policy summary,#tomia-absence .ta-request-detail summary,#tomia-absence .ta-copy-preview summary{cursor:pointer;color:#2d6343}
+#tomia-absence .ta-policy li{margin:7px 0}
+#tomia-absence .tw{overflow:auto;max-height:580px;border:1px solid #dce5df;border-radius:12px;margin-top:20px}
+#tomia-absence table{border-collapse:collapse;width:100%;font-size:14px}
+#tomia-absence thead{position:sticky;top:0;z-index:1}
+#tomia-absence th{background:#eaf1ed;text-align:left;font-size:14px;line-height:1.45;color:#355a44}
+#tomia-absence td,#tomia-absence th{padding:14px 12px;border-bottom:1px solid #e2eae5;vertical-align:top;white-space:normal}
+#tomia-absence tbody tr:nth-child(even){background:#fafcfb}
+#tomia-absence tbody tr:hover{background:#f0f7f2}
+#tomia-absence small{font-size:13px;color:#5e7066}
+#tomia-absence .ta-request-detail{font-size:13px;margin-top:8px}
+#tomia-absence .ta-request-detail dl{font-size:14px;min-width:180px;margin:10px 0}
+#tomia-absence .ta-request-detail dt{color:#617467;margin-top:8px}
+#tomia-absence .ta-request-detail dd{margin:0;color:#223a30}
+#tomia-absence .ta-refund-detail summary{list-style:none;cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}
+#tomia-absence .ta-refund-detail summary::-webkit-details-marker{display:none}
+#tomia-absence .ta-refund-reason{font-size:14px;color:var(--muted,#5c6f65);line-height:1.5;max-width:260px;margin:10px 0 0}
+#tomia-absence [data-ta-copy]{padding:7px 11px;font-size:14px;white-space:nowrap;color:#275f3e;background:#edf6ef;min-height:40px;cursor:pointer}
+#tomia-absence [data-ta-copy-status]:empty{display:none}
+#tomia-absence .ta-copy-preview{margin:14px 0;font-size:14px}
+#tomia-absence .ta-copy-preview textarea{display:block;width:100%;margin-top:12px;border:1px solid #cadbd0;border-radius:10px;padding:14px;font:14px/1.6 system-ui;background:#f7faf8;color:#223a30;resize:vertical}
+#tomia-absence .ta-copy-preview[hidden]{display:none}
+@media(max-width:720px){#tomia-absence .ta-overview{grid-template-columns:1fr}#tomia-absence .ta-overview>div{padding:12px 16px}#tomia-absence .ta-filters label{width:100%}#tomia-absence input,#tomia-absence select,#tomia-absence [data-ta-search]{width:100%;min-width:0}}
