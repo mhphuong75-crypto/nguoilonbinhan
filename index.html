@@ -173,6 +173,8 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
 </div>
 
 <script src="lead-care.js?v=20261208-live-refresh"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="tomia-absence.js?v=20261208-1"></script>
 <script>
 // b111: Hộp duyệt Campaign Desk — bài đăng chờ duyệt + thẻ quyết định. Chỉ gọi RPC cd_* (không ghi thẳng bảng).
 window.CDDuyet=(function(){
@@ -2997,7 +2999,7 @@ async function render(){
    +'<div class="dom" data-dom="tuyensinh">'+SEC("Tuyển sinh — đăng ký · nhập học · kế hoạch từng cơ sở")+'<div id="ts-live"></div><div id="lead-care-audit"></div><details class="card"><summary>Phễu và hồ sơ tuyển sinh</summary>'+hsCard+dsCard+depCard+choCard+cohCard+ctCard+'</details></div>'
    +'<div class="dom" data-dom="ketnoi">'+SEC("Kết nối phụ huynh — thẻ chăm sóc")+caCard+'</div>'
    +'<div class="dom" data-dom="hocsinhnghi">'+SEC("Học sinh nghỉ — tháng này + xu hướng 3 tháng · đã lắng nghe (exit) · nghỉ liên tục · CRM nguồn sống")+churnMoiCard+'<div id="exit-compact"></div>'+nganNgayCard+ngCard+'</div>'
-   +'<div class="dom" data-dom="tomia">'+SEC("Tomia — an toàn/sự cố · điểm danh")+scCard+ddCard+ngayCard+bdCard+'</div>'
+   +'<div class="dom" data-dom="tomia">'+SEC("Tomia — an toàn & sự cố · tra cứu báo vắng")+scCard+'<div id="tomia-absence"></div>'+'</div>'
    +'<div class="dom" data-dom="checklist">'+SEC("Checklist SUPA")+spCard+'</div>'
    +'<div class="dom" data-dom="channel">'+SEC("Channel — Meta · việc PH làm trên web · ai giơ tay · Website · Google · Messenger")+metaCard+cmpCard+evCard+wCard+webCard+chanCard+kwCard+nearCard+pageCard+hrCard+'</div>'
    +'<div class="dom" data-dom="nhansu">'+SEC("Nhân sự & hiệu quả lương")+nhanSuHTML+'</div>'
@@ -3010,6 +3012,7 @@ async function render(){
   mountExitListening(nghiLyDoCrm,CP,String(homNay).slice(0,10),!!KQ[TEN_NGUON.indexOf("v_nghi_lydo")]?.error);
   apDungChe();
   if(window.NLBALeadCare) NLBALeadCare.mount(sb,CP,homNay);
+  if(window.NLBATomiaAbsence) NLBATomiaAbsence.mount(sb,CP,homNay);
   try{ if(window.CDDuyet) CDDuyet.mount(sb); }catch(e){ console.error('CDDuyet',e); }
   TuyenSinh.mount({crm:nhapHocCRM||[],crmMeta:crmNHMeta,crmError:crmNHError,
     tomia:nhapHoc||[],tomiaError:!!KQ[TEN_NGUON.indexOf("mv_nhap_hoc")]?.error,
