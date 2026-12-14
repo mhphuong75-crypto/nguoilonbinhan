@@ -1,0 +1,25 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhận báo vắng — NLBA</title>
+<style>body{font:18px/1.6 system-ui;max-width:800px;margin:40px auto;padding:24px;color:#164e3c}#status{white-space:pre-line;padding:24px;background:#edf5f1;border-radius:16px}a{color:#176746}</style>
+<h1>Nhận báo vắng từ Tomia</h1><p id="status" role="status">Giữ tab này và tab Tomia mở. Đang chờ bookmark kết nối…</p><p><a href="./?mang=tomia" target="_blank" rel="noopener">Mở NLBA → Tomia / đăng nhập</a></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="tomia-absence.js"></script><script src="absence-save.js"></script>
+<script>
+(()=>{'use strict';const channel=location.hash.slice(1),sender=window.opener,status=document.getElementById('status');let initializing=null,ready=false,received=false;
+const reply=data=>sender?.postMessage({...data,channel},'https://hq.tomia.app');
+window.addEventListener('message',async e=>{
+ if(e.origin!=='https://hq.tomia.app'||e.source!==sender||!channel||e.data?.channel!==channel)return;
+ try{
+ if(e.data.type==='hello'){
+  if(received)return;
+  if(!initializing)initializing=(async()=>{if(!window.supabase||!window.XLSX||!window.NLBATomiaAbsence||!window.NLBAAbsenceSave)throw Error('Chưa tải đủ bộ đọc báo cáo. Tải lại trang rồi chạy bookmark.');
+   const sb=supabase.createClient('https://fxxgfihjirxbfmhwarkl.supabase.co','sb_publishable_nDc9MwY0OHuWCBXhc7XqqQ_4_kRsR-T');const a=await sb.auth.getUser();if(a.error||!a.data?.user||a.data.user.is_anonymous)throw Error('Chị cần đăng nhập NLBA bằng liên kết bên dưới, sau đó bấm lại bookmark trên Tomia.');return sb;})();
+  await initializing;ready=true;status.textContent='Đã kết nối NLBA. Tomia đang tạo báo cáo, xin giữ hai tab mở…';reply({type:'ready'});return;
+ }
+ if(e.data.type!=='report'||!ready||received)return;received=true;
+ const {buffer,from,through}=e.data;if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>10*1024*1024)throw Error('Dữ liệu nhận không hợp lệ.');
+ status.textContent='Đang đọc toàn bộ đơn và đối chiếu đủ 15 cơ sở…';
+ const p=NLBATomiaAbsence.parseWorkbook(XLSX.read(buffer,{type:'array'}),XLSX);
+ const result=await NLBAAbsenceSave.save(await initializing,p,from,through);
+ status.textContent='Đã lưu và đọc lại thành công '+result.total+' đơn · 15 cơ sở.\nPhạm vi: '+from+' → '+through+'\nMốc xuất Tomia: '+p.exported_ui+'\nMở NLBA → Tomia để tra cứu. Bản cũ vẫn được giữ.';reply({type:'saved',total:result.total});
+ }catch(err){status.textContent='Chưa hoàn tất: '+err.message;reply({type:'error',message:err.message});}
+});})();
+</script></html>
