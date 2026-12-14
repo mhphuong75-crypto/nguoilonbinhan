@@ -12,10 +12,11 @@ function submittedDay(value){const s=String(value||'');if(/T.*(?:Z|[+-]\d{2}:?\d
 const cancelled=r=>clean(r.status).includes('da huy');
 const confirmed=r=>clean(r.status)==='da xac nhan';
 const rate=r=>['MEBITIS','MECC'].includes(r.school)?50000:100000;
-function adjacentOrOverlap(a,b){if(a===b||a.school!==b.school||a.student_id!==b.student_id||cancelled(a)||cancelled(b))return false;if(a.start<=b.end&&b.start<=a.end)return true;const first=a.end<b.start?a:b,second=first===a?b:a;const between=dates(nextDay(first.end),second.start);return between!==null&&between.filter(d=>d<second.start).length===0;}
+function adjacentOrOverlap(a,b){if(!a.student_id||!b.student_id||a===b||a.school!==b.school||a.student_id!==b.student_id||cancelled(a)||cancelled(b))return false;if(a.start<=b.end&&b.start<=a.end)return true;const first=a.end<b.start?a:b,second=first===a?b:a;const between=dates(nextDay(first.end),second.start);return between!==null&&between.filter(d=>d<second.start).length===0;}
 function assess(r,month,all=[],noticeRule=NOTICE_RULE){
  const work=dates(r.start,r.end),monthly=work?.filter(d=>d.slice(0,7)===month),base={calendar_days:monthly?.length??null,episode_school_days:work?.length??null,refund_days:null,fixed_days:null,full_days:null,fixed_amount:null,total_amount:null,rate:rate(r),brand:rate(r)===50000?'ME Green':'ME School',calendar:CALENDAR.version,eligible_dates:null,state:'review',reason:''};
  const review=reason=>({...base,reason});
+ if(!String(r.student_id??'').trim())return review('Thiếu mã trẻ trên báo cáo Tomia; cần đối chiếu danh tính trước khi tính hoàn phí, không gộp theo tên.');
  if(cancelled(r))return {...base,state:'cancelled',refund_days:0,fixed_days:0,full_days:0,fixed_amount:0,total_amount:0,eligible_dates:[],reason:'Đơn đã hủy; không tính hoàn phí.'};
  if(!confirmed(r))return review('Đơn chưa được xác nhận trên Tomia.');
  if(!work)return review('Ngoài phạm vi lịch 01/05/2026–30/04/2027 hoặc ngày nghỉ không hợp lệ.');
@@ -35,3 +36,4 @@ function assess(r,month,all=[],noticeRule=NOTICE_RULE){
 function aggregate(rows,month,all=rows){const results=rows.map(r=>({record:r,result:assess(r,month,all)})),unknown=results.filter(x=>x.result.refund_days===null).length;return {results,review:unknown,known_refund_days:results.reduce((n,x)=>n+(x.result.refund_days??0),0),refund_days:unknown?null:results.reduce((n,x)=>n+x.result.refund_days,0),fixed_amount:unknown||results.some(x=>x.result.fixed_amount===null)?null:results.reduce((n,x)=>n+(x.result.fixed_amount||0),0),total_amount:unknown||results.some(x=>x.result.total_amount===null)?null:results.reduce((n,x)=>n+x.result.total_amount,0)};}
 const api={CALENDAR,NOTICE_RULE,schoolDay,dates,assess,aggregate,submittedDay};if(typeof module!=='undefined')module.exports=api;else global.NLBATomiaAbsencePolicy=api;
 })(typeof window!=='undefined'?window:globalThis);
+

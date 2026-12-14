@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhận báo vắng — NLBA</title>
 <style>body{font:18px/1.6 system-ui;max-width:800px;margin:40px auto;padding:24px;color:#164e3c}#status{white-space:pre-line;padding:24px;background:#edf5f1;border-radius:16px}a{color:#176746}</style>
 <h1>Nhận báo vắng từ Tomia</h1><p id="status" role="status">Giữ tab này và tab Tomia mở. Đang chờ bookmark kết nối…</p><p><a href="./?mang=tomia" target="_blank" rel="noopener">Mở NLBA → Tomia / đăng nhập</a></p>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="tomia-absence.js"></script><script src="absence-save.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="tomia-absence.js?v=20261214-missing-id-v1"></script><script src="absence-save.js"></script>
 <script>
 (()=>{'use strict';const channel=location.hash.slice(1),sender=window.opener,status=document.getElementById('status');let initializing=null,ready=false,received=false;
 const reply=data=>sender?.postMessage({...data,channel},'https://hq.tomia.app');
@@ -19,7 +19,8 @@ window.addEventListener('message',async e=>{
  status.textContent='Đang đọc toàn bộ đơn và đối chiếu đủ 15 cơ sở…';
  const p=NLBATomiaAbsence.parseWorkbook(XLSX.read(buffer,{type:'array'}),XLSX);
  const result=await NLBAAbsenceSave.save(await initializing,p,from,through);
- status.textContent='Đã lưu và đọc lại thành công '+result.total+' đơn · 15 cơ sở.\nPhạm vi: '+from+' → '+through+'\nMốc xuất Tomia: '+p.exported_ui+'\nMở NLBA → Tomia để tra cứu. Bản cũ vẫn được giữ.';reply({type:'saved',total:result.total});
+ status.textContent='Đã lưu và đọc lại thành công '+result.total+' đơn · 15 cơ sở.\n'+(p.data_quality?.missing_student_id_rows||0)+' đơn thiếu mã trẻ được giữ và đánh dấu cần đối chiếu.\nPhạm vi: '+from+' → '+through+'\nMốc xuất Tomia: '+p.exported_ui+'\nMở NLBA → Tomia để tra cứu. Bản cũ vẫn được giữ.';reply({type:'saved',total:result.total});
  }catch(err){status.textContent='Chưa hoàn tất: '+err.message;reply({type:'error',message:err.message});}
 });})();
 </script></html>
+
