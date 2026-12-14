@@ -166,12 +166,14 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
     <button data-dom="checklist">Checklist</button>
     <button data-dom="channel">Channel</button>
     <button data-dom="nhansu">Nhân sự</button>
-    <button data-dom="duyet">Duyệt</button>
+    <button data-dom="duyet">Marketing / Duyệt</button>
   </div></div>
 </div></header>
 <main class="wrap" id="body"></main>
 </div>
 
+<script src="marketing-brief-parser.js?v=20261214-create-v1"></script>
+<script src="marketing-create.js?v=20261214-create-v1"></script>
 <script src="lead-care.js?v=20261208-live-refresh"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="tomia-absence.css?v=20261208-v1">
@@ -3006,7 +3008,7 @@ async function render(){
    +'<div class="dom" data-dom="checklist">'+SEC("Checklist SUPA")+spCard+'</div>'
    +'<div class="dom" data-dom="channel">'+SEC("Channel — Meta · việc PH làm trên web · ai giơ tay · Website · Google · Messenger")+metaCard+cmpCard+evCard+wCard+webCard+chanCard+kwCard+nearCard+pageCard+hrCard+'</div>'
    +'<div class="dom" data-dom="nhansu">'+SEC("Nhân sự & hiệu quả lương")+nhanSuHTML+'</div>'
-   +'<div class="dom" data-dom="duyet">'+SEC("Duyệt — bài đăng & thẻ quyết định Campaign Desk")+'<div id="cd-duyet"></div></div>'
+   +'<div class="dom" data-dom="duyet">'+SEC("Marketing — brief, Create và duyệt")+'<div id="marketing-create"></div><details class="card"><summary>Hộp duyệt bài và quyết định trước đây</summary><div id="cd-duyet"></div></details></div>'
    +'</div>';
   if(KHO&&KHO.t){const gio=KHO.t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
     const phut=Math.round((Date.now()-KHO.t.getTime())/60000);
@@ -3016,6 +3018,7 @@ async function render(){
   apDungChe();
   if(window.NLBALeadCare) NLBALeadCare.mount(sb,CP,homNay);
   if(window.NLBATomiaAbsence) NLBATomiaAbsence.mount(sb,CP,homNay);
+  try{ if(window.NLBAMarketing) NLBAMarketing.mount(sb); }catch(e){ console.error('NLBAMarketing',e); }
   try{ if(window.CDDuyet) CDDuyet.mount(sb); }catch(e){ console.error('CDDuyet',e); }
   TuyenSinh.mount({crm:nhapHocCRM||[],crmMeta:crmNHMeta,crmError:crmNHError,
     tomia:nhapHoc||[],tomiaError:!!KQ[TEN_NGUON.indexOf("mv_nhap_hoc")]?.error,
