@@ -173,7 +173,7 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
 </div>
 
 <script src="marketing-brief-parser.js?v=20261214-create-v1"></script>
-<script src="marketing-create.js?v=20261215-media-v1"></script>
+<script src="marketing-create.js?v=20261215-file-selection-v2"></script>
 <script src="lead-care.js?v=20261208-live-refresh"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="tomia-absence.css?v=20261208-v1">
@@ -969,6 +969,8 @@ const TuyenSinh=(()=>{
 })();
 
 async function render(){
+  // Keep the Marketing DOM/File objects alive across dashboard redraws, including an open picker.
+  const marketingDraftRoot=window.NLBAMarketing?.preserveRoot($("who")?.textContent);
   const pv=$("period").value;
   const CP=$("camp").value||"";            // "" = toan he thong
   const hopCP=(c)=>!CP||String(c||"")===CP; // dong nay co thuoc campus dang chon khong
@@ -3010,6 +3012,7 @@ async function render(){
    +'<div class="dom" data-dom="nhansu">'+SEC("Nhân sự & hiệu quả lương")+nhanSuHTML+'</div>'
    +'<div class="dom" data-dom="duyet">'+SEC("Marketing — brief, Create và duyệt")+'<div id="marketing-create"></div><details class="card"><summary>Hộp duyệt bài và quyết định trước đây</summary><div id="cd-duyet"></div></details></div>'
    +'</div>';
+  if(marketingDraftRoot){const placeholder=document.getElementById('marketing-create');if(placeholder&&placeholder!==marketingDraftRoot)placeholder.replaceWith(marketingDraftRoot);}
   if(KHO&&KHO.t){const gio=KHO.t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
     const phut=Math.round((Date.now()-KHO.t.getTime())/60000);
     $("tuoi").innerHTML='Số liệu lấy lúc <b>'+gio+'</b>'+(phut>0?" · "+phut+" phút trước":"")

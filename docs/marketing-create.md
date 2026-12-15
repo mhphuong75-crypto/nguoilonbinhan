@@ -42,3 +42,13 @@ The bucket is private. Storage RLS allows insert only for the caller's UUID and 
 The brief guard accepts either uploaded media or a SharePoint URL. Adding/removing media resets approval and options and increments revision. The generation worker must consume media_files, reading objects with server-side authorization. No automatic text/image/video generation or Meta activation was added.
 
 Verification: tests/marketing-media-db.sql uses synthetic storage metadata inside a transaction ending in rollback, and tests/marketing-create.cjs validates file/MIME/size/count limits. Browser QA used real local File objects against a deliberately mocked upload/DB API: consent gating, partial failure, retry, attached counts and approval without SharePoint. This does not constitute a byte-upload integration test under An Vũ's real session.
+
+## File selection visibility fix — 15/12/2026
+
+The previous module remounted and cleared its pending File objects whenever the dashboard redrew. It also rebuilt the native file input after selection, making that input say no file selected even when its File objects remained in the queue. Validation errors appeared only in the header.
+
+The dashboard now preserves the Marketing DOM node across loading/redraw, scoped to the currently signed-in account. Mount is idempotent for the same account/root and preserves draft/upload state on a replacement root. First-load data refresh also preserves files selected while the request is in flight. Changing accounts clears the state.
+
+A dedicated picker button opens a hidden native input without rerendering while the chooser is open. Selected filenames/count/status now appear inside the drop zone. Invalid files appear there with specific reasons; valid files in the same selection are still accepted. Pending file objects survive dashboard refresh/filter changes, but cannot survive a full browser reload or close; saved files remain in the private bucket.
+
+Validation: node tests/marketing-file-selection.cjs covers same/new-root remounts, waiting-file/draft preservation, no rerender on opening picker, inline rejection of HEIC, mixed valid/invalid selections, and account isolation. Existing upload constraints, parser and script syntax checks remain passing. No storage permissions or generation behavior changed.
