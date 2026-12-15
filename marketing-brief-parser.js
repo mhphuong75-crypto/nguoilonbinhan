@@ -6,9 +6,10 @@ function parseBriefPart(raw,folder){
  out.warnings=[];out.evidence={};
  const set=(key,value,source)=>{out[key]=value;out.evidence[key]=source||value};
  const labelled=(labels)=>{const m=lastMatch(new RegExp('(?:^|[;,.]|\\s)(?:'+labels+')\\s*(?:[:：]|là|sang|thành)?\\s+([^;.!?]+)','i'));return m?m[1].replace(/,\s*(?:campus|cơ sở|đối tượng|thông điệp|ưu đãi|thời gian|mục tiêu|ngân sách|kết quả|tài nguyên).*$/i,'').trim():''};
- const campusNames=['Quảng An','Hoàng Văn Thụ','Thảo Điền','Linh Đàm','Kim Mã','Củ Chi','Tân Thuận','Nguyễn Trọng Tuyển','VSIP Hải Phòng','VSIP HP','VSIP','Phan Chu Trinh','Quang Trung','Quảng Trung'];
+ const campusNames=['Quảng An','Hoàng Văn Thụ','Thảo Điền','Linh Đàm','Kim Mã','Củ Chi','Tân Thuận','Nguyễn Trọng Tuyển','VSIP Hải Phòng','VSIP HP','VSIP','Phan Chu Trinh','Quang Trung','Quảng Trung','Quốc Tử Giám'];
  const campuses=campusNames.filter(n=>new RegExp(n,'i').test(text)).filter(n=>!(n==='VSIP'&&/VSIP (?:Hải Phòng|HP)/i.test(text)));
  const campusLabel=labelled('campus|cơ sở');if(campuses.length)set('campus',campuses.join(', '));else if(campusLabel)set('campus',campusLabel);
+ const event=text.match(/khai trương\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);if(event)out.eventDate=event[1].padStart(2,'0')+'/'+event[2].padStart(2,'0')+'/'+event[3];
  const goals=[];for(const [re,value] of [[/thu hút lead|tạo lead|tìm kiếm khách hàng/i,'Thu hút lead'],[/nhận diện/i,'Tăng nhận diện'],[/tương tác/i,'Tăng tương tác'],[/tin nhắn|cuộc trò chuyện/i,'Tăng tin nhắn'],[/tăng\s*(?:đăng ký\s*)?tham quan|mục tiêu\s*[:：]?\s*(?:tăng\s*)?(?:đăng ký\s*)?tham quan/i,'Tăng đăng ký tham quan'],[/mục tiêu\s*[:：]?\s*(?:tăng\s*)?nhập học/i,'Tăng nhập học']])if(re.test(text))goals.push(value);
  const leads=lastMatch(/(?:thu\s*(?:về|hút)|đạt|mong muốn|mục tiêu|kết quả(?: mong muốn)?\s*[:：]?)?\s*(\d[\d.,]*)\s*(lead|lịch\s*(?:hẹn|tham quan)|cuộc trò chuyện|đăng ký tham quan|nhập học|lượt xem)/i);
  if(goals.length)set('goal',goals.join('; '));else if(labelled('mục tiêu'))set('goal',labelled('mục tiêu'));else if(leads)set('goal',/lead/i.test(leads[2])?'Thu hút lead':'Tăng '+leads[2]);
@@ -25,7 +26,7 @@ function parseBriefPart(raw,folder){
  else {set('timing',pad(d1)+'/'+pad(m1)+(y1?'/'+y1:'')+' – '+pad(d2)+'/'+pad(m2)+(y2?'/'+y2:''),(dates||sharedMonth)[0]);if(!y1)out.warnings.push('Thời gian chưa có năm; cần xác nhận năm triển khai.');else {out.startISO=y1+'-'+pad(m1)+'-'+pad(d1);out.endISO=y2+'-'+pad(m2)+'-'+pad(d2);if(out.endISO<out.startISO)out.warnings.push('Ngày kết thúc trước ngày bắt đầu; cần xác nhận lại.');}}}
  else if(labelled('thời gian'))set('timing',labelled('thời gian'));
  if(leads)set('results',leads[1]+' '+leads[2].toLowerCase(),leads[0]);else if(labelled('kết quả(?: mong muốn)?'))set('results',labelled('kết quả(?: mong muốn)?'));
- set('message',labelled('thông điệp'));if(/không\s*(?:có\s*)?ưu đãi/i.test(text))set('offer','Không có ưu đãi');else set('offer',labelled('ưu đãi(?: và điều kiện áp dụng)?'));
+ set('message',labelled('thông điệp|nội dung(?: chạy)? quảng cáo'));if(/không\s*(?:có\s*)?ưu đãi/i.test(text))set('offer','Không có ưu đãi');else set('offer',labelled('ưu đãi(?: và điều kiện áp dụng)?'));
  const moneyValue=(n,u)=>Number(n.replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(/,(?=\d{3}(?:\D|$))/g,'').replace(',','.'))*(/triệu|tr/i.test(u)?1000000:/nghìn|ngàn|k/i.test(u)?1000:1);
  const fmt=n=>new Intl.NumberFormat('vi-VN').format(n);
  const cpl=lastMatch(/(\d+(?:[.,]\d+)*)\s*(triệu|nghìn|ngàn|k|tr|đồng|vnd|đ)?\s*(?:\/|mỗi|cho\s*(?:mỗi|1))\s*(lead)/i);
@@ -48,7 +49,7 @@ function extractBrief(raw,folder){
   const original=clause;
   if(correction)clause=clause.slice(0,correction.index)+' '+correction[1];
   const p=parseBriefPart(clause,'');const fields=[];
-  if(p.campus)fields.push('campus');
+  if(p.campus){if(!/campus|cơ sở|đổi|chỉ|thay|sang|thành/i.test(original)&&clause===p.campus)p.campus=[...new Set([...(out.campus||'').split(', ').filter(Boolean),p.campus])].join(', ');fields.push('campus');}if(p.eventDate)fields.push('eventDate');
   if(p.parents)fields.push('parents');
   if(/mục tiêu|nhận diện|chạy quảng cáo|tương tác|tăng\s+(?:đăng ký\s*)?tham quan|thu hút lead/i.test(clause)&&p.goal)fields.push('goal');
   for(const k of ['message','offer','results'])if(p[k])fields.push(k);
