@@ -14,6 +14,6 @@ function fakeRoot(){const nodes={};const r={html:'',renders:0,querySelectorAll()
  target.onchange({target:input([{name:'iphone.heic',size:128,type:'image/heic'},{name:'hop-le.jpg',size:128,type:'image/jpeg'}])});assert(target.html.includes('iphone.heic'));assert(target.html.includes('File không nhận'));assert(target.html.includes('hop-le.jpg'));assert(target.html.includes('Đã chọn 2 file'));
  const before=target.renders;await target.onclick({target:{closest(){return {dataset:{mc:'choose-files'}}}}});assert.equal(target.nodes['[data-mc-files]'].clicks,1);assert.equal(target.renders,before,'opening picker must not render/detach its input');
  uid='33333333-3333-4333-8333-333333333333';email='stranger@meschool.vn';target=fakeRoot();target.nodes['[data-mc-raw]'].value='';await m.mount(client);assert(!target.html.includes('hop-le.jpg'),'session change must clear previous files');
- const html=fs.readFileSync('index.html','utf8');assert(html.includes('preserveRoot($("who")?.textContent)'));assert(html.includes('placeholder.replaceWith(marketingDraftRoot)'));
+ const html=fs.readFileSync('index.html','utf8');assert(html.includes('preserveRoot?.($("who")?.textContent)'));assert(html.includes('placeholder.replaceWith(marketingDraftRoot)'));
  console.log('PASS: selected filenames/count, hidden empty native label, partial validation errors, same/new-root remount, preserved draft, picker stays attached, session isolation, dashboard DOM preservation');
 })().catch(e=>{console.error(e);process.exitCode=1});

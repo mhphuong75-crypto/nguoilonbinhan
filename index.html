@@ -970,7 +970,7 @@ const TuyenSinh=(()=>{
 
 async function render(){
   // Keep the Marketing DOM/File objects alive across dashboard redraws, including an open picker.
-  const marketingDraftRoot=window.NLBAMarketing?.preserveRoot($("who")?.textContent);
+  const marketingDraftRoot=window.NLBAMarketing?.preserveRoot?.($("who")?.textContent);
   const pv=$("period").value;
   const CP=$("camp").value||"";            // "" = toan he thong
   const hopCP=(c)=>!CP||String(c||"")===CP; // dong nay co thuoc campus dang chon khong
