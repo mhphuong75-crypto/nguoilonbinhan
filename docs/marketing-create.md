@@ -52,3 +52,14 @@ The dashboard now preserves the Marketing DOM node across loading/redraw, scoped
 A dedicated picker button opens a hidden native input without rerendering while the chooser is open. Selected filenames/count/status now appear inside the drop zone. Invalid files appear there with specific reasons; valid files in the same selection are still accepted. Pending file objects survive dashboard refresh/filter changes, but cannot survive a full browser reload or close; saved files remain in the private bucket.
 
 Validation: node tests/marketing-file-selection.cjs covers same/new-root remounts, waiting-file/draft preservation, no rerender on opening picker, inline rejection of HEIC, mixed valid/invalid selections, and account isolation. Existing upload constraints, parser and script syntax checks remain passing. No storage permissions or generation behavior changed.
+
+
+## Plain-language review and prepared poster drafts — 15/12/2026
+
+The current Kim Ma / Quoc Tu Giam brief has two manually prepared typography/abstract poster drafts. No uploaded video frames were inspected or used. The captions discuss the brief's safe environment and invitation to visit; no Egao farm claims. Confirm exact offer conditions and supply official logo before publishing. This does not connect an automatic generation worker or Meta.
+
+Private poster bytes live in RLS-protected marketing_designs/marketing_design_chunks, never in the public repository. The viewer and inline reader require an existing signed-in session. Ordered chunk count, MIME and source revision are checked. Browser users have SELECT only. This small draft-preview mechanism is not a replacement for a media rendering/storage pipeline.
+
+Drafts are visible before brief approval, explicitly labeled. An Vu must approve the brief before selecting a valid current-version option. Content or asset edits still invalidate options. The server revalidates option count, revision, media approval, HTTPS URL and plan. Legacy posts and budget sample decisions remain in a separate collapsed area with simple labels, no passing checklist score implying publishing readiness.
+
+Validation: parser regression covers both campuses, advertising-message label, campaign dates versus opening date; reader tests reject incomplete, unordered, stale or inaccessible designs. Existing picker/session-isolation tests remain required.

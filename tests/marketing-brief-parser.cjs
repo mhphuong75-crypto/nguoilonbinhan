@@ -12,3 +12,8 @@ assert.equal(c.extractBrief('Thông điệp: Cũ; Thông điệp: Mới','').mes
 assert.equal(c.extractBrief('Không có ưu đãi; Ưu đãi: học thử 2 tuần','').offer,'học thử 2 tuần');
 assert.equal(c.extractBrief(b+'\nthông điệp con vui đến trường','').message,'con vui đến trường');
 console.log('PASS: appended corrections replace old fields, new message/offer with or without colon, CPL recalculation');
+{
+ const p=c.extractBrief('Chạy sự kiện khai trương 15/1/2027, mục tiêu thu 400 lead khu vực Hà nội, cơ sở Kim Mã, Quốc Tử Giám, chạy từ ngày 15/12/2026 đến 10/1/2027, nội dung chạy quảng cáo là không gian an toàn cho trẻ, ưu đãi 100% phí nhập học, đối tượng Phụ huynh có con 1 -2 tuổi, ngân sách 40 triệu');
+ assert.equal(p.campus,'Kim Mã, Quốc Tử Giám');assert.equal(p.message,'không gian an toàn cho trẻ');assert.equal(p.eventDate,'15/01/2027');assert.equal(p.startISO,'2026-12-15');assert.equal(p.endISO,'2027-01-10');assert.equal(p.unparsed.length,0);
+ console.log('PASS: actual two-campus brief, advertising message, distinct opening and campaign dates');
+}
