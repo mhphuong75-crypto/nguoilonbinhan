@@ -4,3 +4,13 @@ const o={id:'a',title:'A',caption:'Text',render_url:'https://example.com/render.
 assert(m.readyOptions({revision:1,options:[o,{...o,id:'b'}]}));assert(!m.readyOptions({revision:2,options:[o,{...o,id:'b'}]}));assert(!m.readyOptions({revision:1,options:[o,{...o,id:'b',media_approved:false}]}));assert(!m.readyOptions({revision:1,options:[o]}));
 const {extractBrief}=require('../marketing-brief-parser');const x=extractBrief('Từ 1/1-31/1/2027 cần quảng cáo nhận diện cho Quảng An, phụ huynh có con 6-24 tháng, thu về 100 lead, ngân sách 150k/lead','');assert.equal(x.campus,'Quảng An');assert.equal(x.targetCPL,150000);assert(!x.totalBudget);
 assert(fs.readFileSync('index.html','utf8').includes('id="marketing-create"'));assert(!fs.readFileSync('marketing-create.js','utf8').includes('data-mc-caption'));console.log('PASS: reviewer identity, safe media links, versioned options, media approval, option count, parser, dashboard integration');
+const upload=c.NLBAMarketing;
+assert.equal(upload.fileInfo({name:'Ảnh bé.JPG',size:128,type:'image/jpeg'}).ext,'jpg');
+assert.equal(upload.fileInfo({name:'clip.mov',size:128,type:''}).type,'video/quicktime');
+assert.throws(()=>upload.fileInfo({name:'bad.svg',size:10,type:'image/svg+xml'}));
+assert.throws(()=>upload.fileInfo({name:'bad.png',size:10,type:'video/mp4'}));
+assert.throws(()=>upload.fileInfo({name:'large.mp4',size:50*1024*1024+1,type:'video/mp4'}));
+assert.throws(()=>upload.validateBatch(Array.from({length:21},(_,i)=>({name:i+'.png',type:'image/png',size:1}))));
+assert.throws(()=>upload.validateBatch(Array.from({length:6},(_,i)=>({name:i+'.mp4',type:'video/mp4',size:50*1024*1024}))));
+assert.equal(upload.withMedia({resources:''},[{path:'x'}]).resources,'Ảnh/video đã tải lên NLBA: 1 file');
+console.log('PASS: upload file types, MIME mismatch, size/count/total limits and no-SharePoint resource recognition');

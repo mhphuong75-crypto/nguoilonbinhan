@@ -8,6 +8,7 @@ Brief authors enter one free-text brief and a media folder URL. Existing NLBA us
 
 - Shared brief saving, loading, versioning, approval: connected.
 - Create: output/review screen; no manual headline, caption, media-ID or plan form.
+- Direct media uploads: connected via private marketing-media bucket. Brief authors and An Vũ may upload; existing Campaign Desk readers can review within their existing access. SharePoint is optional.
 - SharePoint: not connected; a pasted folder URL is a reference, not authorization.
 - AI text generation, poster rendering and video rendering: no worker configured.
 - Therefore approving a brief sets waiting_connections, not generating or options_ready. No dummy variants are inserted.
@@ -29,3 +30,15 @@ node tests/marketing-create.cjs
 node tests/marketing-brief-parser.cjs
 
 The database tests in tests/marketing-create-db.sql run inside a transaction ending in ROLLBACK: author save; An Vũ-only approval; unauthorized variant tampering blocked; raw-brief changes invalidate approval; unrelated accounts cannot read; anon denied. No test briefs remain in the production database.
+
+## Direct media uploads — 15/12/2026
+
+Users select, drag/drop or paste media in the brief. A new brief is saved first to establish ownership; selected files upload sequentially with immutable UUID paths <uploader>/<brief>/<file>.<ext>, upsert=false. Each successfully uploaded file is attached immediately via a revision/status compare-and-swap. Failed uploads remain in the queue and retry only failed files. If upload succeeds but attachment fails, the same path is retained in memory for retry; do not claim the file is attached until the manifest update succeeds. After refreshing the page, pending browser File objects must be selected again.
+
+Limits: JPEG/PNG/WEBP/MP4/MOV/WEBM, 50 MiB/file, 20 files and 250 MiB/brief. Browser checks extension, MIME, size and file signature; bucket enforces MIME and size. Before adding manifest entries, the database verifies actual storage metadata, matching brief path, size, MIME and consent attestation. User consent is an attestation, not a replacement for the organization's underlying consent records.
+
+The bucket is private. Storage RLS allows insert only for the caller's UUID and an editable brief; read uses existing brief/Campaign Desk access. No client update/delete policies exist. View uses a 300-second signed URL and is not persisted as a public URL. Removing an attachment only removes it from the current brief; old media references are kept in the revision audit. No original storage files are deleted by this release. Abandoned upload objects remain private; a retention/cleanup process is not included.
+
+The brief guard accepts either uploaded media or a SharePoint URL. Adding/removing media resets approval and options and increments revision. The generation worker must consume media_files, reading objects with server-side authorization. No automatic text/image/video generation or Meta activation was added.
+
+Verification: tests/marketing-media-db.sql uses synthetic storage metadata inside a transaction ending in rollback, and tests/marketing-create.cjs validates file/MIME/size/count limits. Browser QA used real local File objects against a deliberately mocked upload/DB API: consent gating, partial failure, retry, attached counts and approval without SharePoint. This does not constitute a byte-upload integration test under An Vũ's real session.
