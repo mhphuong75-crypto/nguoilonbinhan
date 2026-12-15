@@ -63,3 +63,14 @@ Private poster bytes live in RLS-protected marketing_designs/marketing_design_ch
 Drafts are visible before brief approval, explicitly labeled. An Vu must approve the brief before selecting a valid current-version option. Content or asset edits still invalidate options. The server revalidates option count, revision, media approval, HTTPS URL and plan. Legacy posts and budget sample decisions remain in a separate collapsed area with simple labels, no passing checklist score implying publishing readiness.
 
 Validation: parser regression covers both campuses, advertising-message label, campaign dates versus opening date; reader tests reject incomplete, unordered, stale or inaccessible designs. Existing picker/session-isolation tests remain required.
+
+
+## Real media template studio — 15/12/2026
+
+Create opens marketing-studio.html for An Vu after brief approval. It reads the first three consented source assets, renders two PNG poster variants with Canvas, and records a silent 15-second WebM if those assets include video. Contain-fit avoids cropping faces. Source file provenance is stored per option. No face edits, synthetic scenes, voice, music, semantic scene analysis or OpenAI API. Text is a brief-derived template, not autonomous brand copywriting. Plain ME SCHOOL typography is not the official logo.
+
+The dedicated RPC permits An Vu only, locks the approved brief, compares revision and updated_at, validates immutable stored output paths, MIME/size and source membership, then sets options_ready without approving content. Prior options enter history. The narrow SECURITY DEFINER RPC is needed to write worker-owned options; there are no browser UPDATE grants for options. No service credential is sent to the browser. Asset edits retain existing invalidation. Failed/incomplete runs do not publish options; already uploaded orphan draft files remain private.
+
+Rendering runs in the active browser tab: closing/hiding it interrupts video generation. No third-party render charge; storage, bandwidth and device use remain. Browser MIME/codec support varies. This version exports WebM rather than MP4. Validate on target browsers and real user sessions before treating output as campaign-ready.
+
+See docs/me-content-style.md for a source-bounded preliminary guide from public Facebook content. Saving this guide does not add AI understanding to the renderer.
