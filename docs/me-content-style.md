@@ -1,8 +1,13 @@
 # ME School — Hướng dẫn giọng văn và hình ảnh (bản đầu)
 
-Cập nhật: 15/12/2026. Nguồn: đọc trực tiếp fanpage công khai https://www.facebook.com/meschool.vn?locale=vi_VN. Phạm vi: giới thiệu trang, toàn văn một bài và bộ ảnh của bài, trang ảnh có 16 mục hiển thị; chưa đọc toàn bộ lịch sử và chưa kiểm tra được video. Không coi đây là khảo sát đầy đủ.
+Cập nhật: 15/12/2026. Nguồn: đọc trực tiếp fanpage công khai https://www.facebook.com/meschool.vn?locale=vi_VN. Phạm vi: giới thiệu trang, toàn văn một bài ảnh và hai caption Reels; xem bộ ảnh của bài, trang ảnh có 16 mục hiển thị và quan sát một số khung hình của hai Reels. Chưa đọc toàn bộ lịch sử, chưa phân tích đầy đủ âm thanh, nhịp cắt và toàn bộ video. Không coi đây là khảo sát đầy đủ.
 
 Bài đã đọc: “TUỔI THƠ ĐẸP TỪ NHỮNG ĐIỀU BÌNH DỊ”. Link: https://www.facebook.com/meschool.vn/posts/pfbid02eDmbxEHx9SXNuYyNz1aNy7b8jVfjLGDp916GcHkLoxHvSBpQztq7EafTrC35zfAZl . Bộ ảnh liên quan: https://www.facebook.com/photo/?fbid=1646701867488363&set=pcb.1646702714154945 . Đây là nguồn tham khảo cách thể hiện, không mặc nhiên là tư liệu được phép đưa vào chiến dịch khác.
+
+## Hai Reels đã đọc caption và quan sát khung hình
+
+- VOICES OF ME, MET mang đến những giá trị gì cho giáo viên, tập 3, Linh Đàm: https://www.facebook.com/reel/2406124123555841/ . Caption bắt đầu bằng câu hỏi về giá trị của chương trình, giải thích qua việc giáo viên thực hành trong ngày, rồi mời Ba Mẹ lắng nghe chia sẻ của giáo viên. Khung hình đã thấy là cô giáo thật nói chuyện trực tiếp với máy quay, bối cảnh trong trường. Không khẳng định đã nghe hay chép toàn bộ lời nói.
+- Lộ trình Toán MET: https://www.facebook.com/reel/1485002417146639/ . Caption mở bằng băn khoăn trước lớp 1, giải thích lộ trình từ cụ thể đến trừu tượng và nhịp học theo từng trẻ. Khung hình đã thấy là video dọc cận cảnh trẻ thao tác bài toán. Chỉ dẫn lại đây như nội dung bài mẫu, không tự dùng làm cam kết trong chiến dịch khác.
 
 ## Quan sát có căn cứ
 
@@ -18,7 +23,7 @@ Bài đã đọc: “TUỔI THƠ ĐẸP TỪ NHỮNG ĐIỀU BÌNH DỊ”. Link
 3. Dùng câu dễ nói thành lời. Hạn chế sáo ngữ, khẳng định tuyệt đối và câu triết lý chung chung. Không bịa cảm xúc, lời nói của trẻ, kết quả giáo dục hoặc sự kiện.
 4. Ảnh ăn/giờ vòng tròn phải đi cùng bài nói đúng những hoạt động đó; không dùng cho nội dung nông trại như thể cùng sự kiện. Tư liệu không khớp → ghi thiếu và yêu cầu thay, không tự diễn giải.
 5. Poster giữ nguyên hình ảnh trẻ; chữ ngắn, không che mặt; ghi đúng cơ sở, ngày, ưu đãi đã được duyệt. Không thay khuôn mặt hoặc tạo ảnh giả của bé. Chỉ dùng tài nguyên đã gắn vào brief và được xác nhận quyền sử dụng.
-6. Video: chưa xác lập phong cách từ mẫu fanpage. Đề xuất kỹ thuật ban đầu là cảnh thật, nhịp dễ xem, chữ ngắn khớp cảnh; không coi đây là kết luận rút từ video fanpage. Nhạc và giọng đọc cần nguồn được phép dùng.
+6. Video có ít nhất hai hướng ở mẫu đã xem: giáo viên chia sẻ trực tiếp, và hoạt động thật của trẻ. Chọn theo mục tiêu bài; không lấy video hoạt động làm bằng chứng cho một chủ đề khác. Chưa đủ cơ sở chốt nhịp cắt, nhạc hoặc phụ đề thành quy chuẩn. Đề xuất ban đầu là chữ ngắn khớp cảnh. Nhạc và giọng đọc cần nguồn được phép dùng.
 7. Ưu đãi, hotline, CTA, hashtag phải kiểm tra theo chiến dịch; không sao chép ưu đãi hay thông tin cũ.
 
 ## Giới hạn của Create theo mẫu
