@@ -299,6 +299,7 @@ window.CDDuyet=(function(){
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="case-workflow.js?v=20261217"></script>
 <script>
 const URL_="https://fxxgfihjirxbfmhwarkl.supabase.co";
 const KEY_="sb_publishable_nDc9MwY0OHuWCBXhc7XqqQ_4_kRsR-T";
@@ -3192,14 +3193,16 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
 (function(){
   "use strict";
   if (typeof sb === "undefined") return;
-  const S = { th:null, goc:{}, hd:{}, hdTheoGoc:{}, so:[], kl:[], xm:[], coXM:false, coXN:false, email:"", loi:"", tat:false, dangTai:false, mo:{}, ct:{}, sua:{} };
+  const S = { th:null, goc:{}, hd:{}, hdTheoGoc:{}, so:[], kl:[], xm:[], coXM:false, coXN:false, email:"", loi:"", tat:false, dangTai:false, mo:{}, ct:{}, sua:{}, wfView:"daily", wfMine:false, wfRole:"", wfCampus:"", wfAvailable:false };
   let dangVe = false;
   const CS = {TT:"Tân Thuận",HVT:"Hoàng Văn Thụ",TAD:"Thảo Điền",TD:"Tân Định",NTT:"Nguyễn Trọng Tuyển",HT:"Hồ Tây",KM:"Kim Mã",
     QTG:"Quốc Tử Giám",QA:"Quảng An",CC:"Củ Chi",MGB:"Green Bitis",PCT:"Phan Chu Trinh",VSIP:"VSIP Hải Phòng",VD:"Vườn Đào",LD:"Linh Đàm"};
   const VAI = ["Giám đốc cơ sở","Tư vấn tuyển sinh","Giáo viên chủ nhiệm","Quản lý chuyên môn","Trưởng nhóm vận hành","Giám đốc nhóm cơ sở","Khác"];
   const NHOM = [["an_toan","An toàn trẻ em — xử lý trong 24 giờ"],["vang_som","Bé mới đi học, vắng nhiều buổi liền"],["coc_cho","Đã đặt cọc hơn 21 ngày, chưa đi học"],
     ["an_toan_cu","Sự cố cũ chưa đóng trên Tomia — dọn trong tuần"]];
-  const nhomCa = r => (r.nhom_luat==="an_toan" && r.muc==="don_so") ? "an_toan_cu" : r.nhom_luat;
+  const WF=window.NLBACaseWorkflow;
+  const WF_CONFIG={cutoff_date:"2026-12-17",cleanup_due:"2026-12-24"};
+  const nhomCa = r => (S.wfView!=="cleanup" && r.nhom_luat==="an_toan" && r.muc==="don_so") ? "an_toan_cu" : r.nhom_luat;
   // Máy dựa vào đâu khi gợi ý nguyên nhân (đúng theo luật trong view v_lib_truong_hop)
   const MAY_THAY = { "A1.1":"CRM chưa có ngày đi học dự kiến cho bé", "A1.2":"ngày đi học dự kiến đã qua mà bé chưa đi học",
     "A2.1":"ngày đi học dự kiến còn xa", "A2.2":"ngày đi học dự kiến còn xa", "B1.1":"bé mới đi học đã vắng nhiều buổi liền" };
@@ -3258,17 +3261,23 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     if(d.getTime()<Date.now()+2*3600e3) d.setTime(Date.now()+(muc==="24h"?24:48)*3600e3 - (Date.now()%3600e3));
     return dtLocal(d); }
 
-  const COT_SO = "id,tao_luc,loai_ca,ma_ca,campus_code,hanh_dong_text,vai_tro_nhan,nguoi_nhan,nguoi_tao,han_luc,trang_thai,xong_luc,chi_so_do,cau_tra_loi_nguyen_van,ly_do_khong_lam,ma_goc_goi_y,ma_goc_xac_nhan,chan_doan_dung,nguyen_nhan_that,hanh_dong_chinh";
+  const COT_SO = "id,tao_luc,loai_ca,ma_ca,campus_code,hanh_dong_text,vai_tro_nhan,nguoi_nhan,nguoi_tao,han_luc,trang_thai,xong_luc,chi_so_do,cau_tra_loi_nguyen_van,ly_do_khong_lam,ma_goc_goi_y,ma_goc_xac_nhan,chan_doan_dung,nguyen_nhan_that,hanh_dong_chinh,anh_chup_bang_chung";
   async function docSo(tu, coXN){ // b94: cột xác nhận nhận việc; nếu SQL bản 3 chưa chạy thì đọc như b93
     const q = c => sb.from("so_hanh_dong").select(c).or("trang_thai.in.(mo,mot_phan),tao_luc.gte."+tu).order("han_luc",{ascending:true}).limit(1000);
-    if(coXN){ const r = await q(COT_SO+",xac_nhan_luc"); if(!(r && r.error && /xac_nhan_luc/.test(r.error.message||""))){ S.coXN = !r.error; return r; } }
-    S.coXN = false; return q(COT_SO); }
+    if(!S.wfChecked){
+      const probe=await sb.from("so_hanh_dong").select("id,chuyen_hang_ngay_luc").limit(1);
+      S.wfAvailable=!probe.error;S.wfChecked=true;
+    }
+    const wfCols=S.wfAvailable?",chuyen_hang_ngay_luc":"";
+    if(coXN){ const r = await q(COT_SO+wfCols+",xac_nhan_luc"); if(!(r && r.error && /xac_nhan_luc/.test(r.error.message||""))){ S.coXN = !r.error; return r; } }
+    S.coXN = false; return q(COT_SO+wfCols); }
   async function tai(){
     if (S.dangTai || S.tat) return; S.dangTai=true;
     try{
       const {data:{session}} = await sb.auth.getSession();
       if(!session){ S.dangTai=false; return; }
       S.email = (session.user && session.user.email || "").toLowerCase();
+      if(!S.wfRestored){try{const x=JSON.parse(localStorage.getItem('nlba_case_view_'+S.email)||'{}');S.wfRole=[WF.GD,WF.QLCM].includes(x.role)?x.role:'';S.wfCampus=CS[x.campus]?x.campus:'';S.wfMine=x.mine===true;}catch(_){}S.wfRestored=true;}
       const tu = new Date(Date.now()-60*864e5).toISOString().slice(0,10);
       const [a,b,c,d,e,f] = await Promise.all([
         sb.from("v_lib_truong_hop").select("*").order("thu_tu",{ascending:true}).order("so_ngay",{ascending:false}).limit(500),
@@ -3286,6 +3295,13 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
       S.th = a.data || []; S.goc={}; (b.data||[]).forEach(r=>S.goc[r.ma]=r);
       S.hd={}; S.hdTheoGoc={}; (c.data||[]).forEach(r=>{ S.hd[r.ma]=r; if(r.ma_goc && !S.hdTheoGoc[r.ma_goc]) S.hdTheoGoc[r.ma_goc]=r; });
       S.so = d.data || []; S.kl = e.data || []; S.xm = S.coXM ? (f.data||[]) : [];
+      await wfLoadSource();
+      S.th=(S.th||[]).map(r=>{
+        if(r.nhom_luat!=='an_toan')return r;
+        const state=WF.sourceState({...r,trang_thai:'mo'},S.wfReceipts?.[r.ma_ca],S.wfBatch,null,WF.vnDay(new Date()));
+        if(state.status==='unconfirmed')return {...r,ket_qua:'KHONG_DU_DU_LIEU',cau_bang_chung:'Mã '+r.ma_ca+' — trạng thái đang lưu cần đối chiếu lại trên Tomia.',canh_bao_du_lieu:'Chưa xác nhận hồ sơ trong lần đồng bộ hoàn tất mới nhất; không khẳng định còn mở hoặc đã đóng.'};
+        return r;
+      }).filter(r=>r.nhom_luat!=='an_toan'||WF.sourceState({...r,trang_thai:'mo'},S.wfReceipts?.[r.ma_ca],S.wfBatch,null,WF.vnDay(new Date())).status!=='closed');
     }catch(err){ S.loi = String(err && err.message || err); }
     S.dangTai=false; ve();
   }
@@ -3301,22 +3317,25 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     return { mo, xm, cuoi, dong }; }
 
   // ---------- NGUYÊN NHÂN + HÀNH ĐỘNG (từ thư viện) ----------
-  function gocGoiY(r){ return r.nhom_luat==="an_toan" ? null : (r.ma_goc||null); }
+  function gocGoiY(r){ if(r.ket_qua==="KHONG_DU_DU_LIEU"||r.canh_bao_du_lieu)return null;return r.nhom_luat==="an_toan" ? null : (r.ma_goc||null); }
   const DAU_VET = { coc_cho:"bé có tên trên điểm danh Tomia (trường hợp tự hết khỏi danh sách)",
     vang_som:"bé đi học lại trên điểm danh Tomia (trường hợp tự hết khỏi danh sách)",
     an_toan:"sự cố đã đóng trên Tomia hoặc đã có người được giao (trường hợp tự hết khỏi danh sách)" };
   function hdAnToan(r){
+    if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)return {ma:null,ten:'Kiểm tra đúng mã hồ sơ và trạng thái mới nhất trên Tomia',owner_role:wfRole(r),co_che:'Chưa xác nhận nguồn; ưu tiên bảo vệ trẻ nếu nguy cơ đang diễn ra.'};
     const giao = r && r.nguoi_duoc_giao, cu = r && r.muc==="don_so";
     const ten = cu ? (giao ? "Nhắc "+giao+" cập nhật và đóng sự cố trên Tomia" : "Kiểm lại sự cố cũ với lớp, rồi đóng trên Tomia")
                    : (giao ? "Hỏi "+giao+" tình hình xử lý ngay hôm nay; đã xong thì đóng trên Tomia" : "Xác minh sự cố với lớp, giao người xử lý, rồi đóng trên Tomia");
-    return {ma:null, ten:ten, owner_role:"Giám đốc cơ sở",
+    return {ma:null, ten:ten, owner_role:wfRole(r),
       co_che: cu ? "Sự cố cũ còn mở làm sổ sự cố sai; nếu thật sự chưa xử lý thì phải xử lý ngay." : "Luật cứng: an toàn trẻ em đứng trước mọi việc; sự cố không minh bạch làm phụ huynh mất niềm tin.",
       cau_hoi_cho_nguoi:null}; }
   function viSaoAnToan(r){
+    if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)return 'chưa xác nhận được trạng thái mới nhất của hồ sơ; cần đối chiếu nguồn.';
     if(r.muc==="don_so") return "sự cố mức "+esc(r.muc_do||"Thấp")+" đã mở "+r.so_ngay+" ngày — nhiều khả năng đã xử lý nhưng chưa đóng trên Tomia. Dọn trong tuần để sổ sự cố đúng.";
     if(r.muc_do==="Khẩn cấp"||r.muc_do==="Cao") return "sự cố mức "+esc(r.muc_do)+" còn mở — phải có người xác minh trong 24 giờ, trước mọi việc khác.";
     return "sự cố còn mở phải có người xác minh trong 24 giờ, trước mọi việc khác."; }
   function hdTheoGoc(r, goc){
+    if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)return {ma:null,ten:'Đối chiếu đúng mã hồ sơ và tình trạng trên nguồn mới nhất',owner_role:wfRole(r),co_che:'Xác minh dữ liệu trước khi chọn nguyên nhân.'};
     if(r.nhom_luat==="an_toan") return hdAnToan(r);
     if(goc && S.hdTheoGoc[goc]) return S.hdTheoGoc[goc];
     if(!goc && S.hd[r.ma_hanh_dong]) return S.hd[r.ma_hanh_dong];
@@ -3339,11 +3358,12 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
       +'<div class="sohd-t">'+esc(r.hanh_dong_text)+'</div>'
       +'<div class="sohd-s">'+esc(tenCS(r.campus_code))+' · '+esc(r.vai_tro_nhan)+(r.nguoi_nhan?' ('+esc(r.nguoi_nhan)+')':'')
       +' · hạn <b'+(tre?' style="color:var(--crit,#A93126)"':'')+'>'+esc(gio(r.han_luc))+(tre?' — quá hạn':'')+'</b></div>'
+      +wfSourceHtml(r)
       +'<div class="sohd-s"><span class="sohd-pill'+(r.trang_thai==="xong"?' xanh':r.trang_thai==="mot_phan"?' cam':'')+'">'+esc(TT[r.trang_thai]||r.trang_thai)+'</span>'
         +(lyDoHien(r)?' Lý do: '+lyDoHien(r):'')+'</div>'
       +(r.cau_tra_loi_nguyen_van?'<div class="sohd-s">Ghi chú: '+esc(r.cau_tra_loi_nguyen_van)+'</div>':'')
       +(mo && cuaToi(r) ? '<div class="sohd-btns">'+(moiGiao?'<button class="primary" data-sohd="xac_nhan" data-id="'+r.id+'">Nhận việc này</button>':'')
-            +'<button'+(moiGiao?'':' class="primary"')+' data-sohd="xong" data-id="'+r.id+'">Đã xong</button>'
+            +(r.loai_ca==='campus'&&S.wfAutoActive?'<span class="sohd-s">Đóng hồ sơ trên Tomia; NLBA đối chiếu sau đồng bộ.</span>':'<button'+(moiGiao?'':' class="primary"')+' data-sohd="xong" data-id="'+r.id+'">Đã xong</button>')
             +'<button data-sohd="mot_phan" data-id="'+r.id+'">Một phần</button>'
             +'<button data-sohd="chua_lam" data-id="'+r.id+'">Chưa làm được</button>'
             +'<button data-sohd="doi" data-id="'+r.id+'">Đổi hạn hoặc người làm</button>'
@@ -3427,6 +3447,48 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     if(res.error||!res.data||!res.data.length) return loi("Chưa cập nhật được"+(res.error?": "+res.error.message:" (không có quyền sửa dòng này)."));
     ghiDau("so_hd_cap_nhat", st.loai+(st.lydo?":"+st.lydo:"")); delete S.sua[id]; S.mo.bar=true; await tai(); }
 
+  async function wfLoadSource(){
+    S.wfBatch=null;S.wfReceipts={};S.wfCompletions={};S.wfAutoActive=false;
+    const batch=await sb.from('nlba_tomia_case_batch').select('id,captured_at,finished_at,complete').order('finished_at',{ascending:false}).limit(1);
+    if(batch.error)return;
+    S.wfBatch=batch.data?.[0]||null;S.wfAutoActive=!!S.wfBatch;
+    const codes=[...new Set((S.th||[]).filter(x=>x.nhom_luat==='an_toan').map(x=>x.ma_ca).concat((S.so||[]).filter(x=>x.loai_ca==='campus').map(x=>x.ma_ca)))];
+    for(let i=0;i<codes.length;i+=150){const res=await sb.from('nlba_tomia_case_receipt').select('*').in('ma_ticket',codes.slice(i,i+150));if(res.error){S.wfBatch=null;return;}for(const x of res.data||[])S.wfReceipts[x.ma_ticket]=x;}
+    const ids=(S.so||[]).filter(x=>x.loai_ca==='campus').map(x=>x.id);
+    for(let i=0;i<ids.length;i+=150){const res=await sb.from('nlba_tomia_action_completion').select('*').in('action_id',ids.slice(i,i+150));if(res.error){S.wfBatch=null;return;}for(const x of res.data||[])S.wfCompletions[x.action_id]=x;}
+  }
+  function wfSource(r){return r.loai_ca==='campus'?WF.sourceState(r,S.wfReceipts?.[r.ma_ca],S.wfBatch,S.wfCompletions?.[r.id],WF.vnDay(new Date())):null;}
+  function wfSourceHtml(r){const x=wfSource(r);if(!x)return '';return '<div class="sohd-s'+(x.status==='mismatch'?' sohd-canh':'')+'"><b>'+esc(x.label)+'</b>'+(x.closedOn?' · Đóng trên Tomia: '+esc(x.closedOn):'')+(x.syncedAt?' · Đồng bộ hồ sơ: '+esc(gio(x.syncedAt)):'')+'</div>';}
+  function wfRoutes(){return (S.so||[]).filter(x=>x.hanh_dong_chinh!==false).slice().sort((a,b)=>new Date(b.tao_luc)-new Date(a.tao_luc)).map(x=>({campus_code:x.campus_code,loai_ca:x.loai_ca,ma_ca:x.ma_ca,ngay_goc:x.anh_chup_bang_chung?.ngay_goc,role_override:[WF.GD,WF.QLCM].includes(x.vai_tro_nhan)?x.vai_tro_nhan:null,daily_override:!!x.chuyen_hang_ngay_luc}));}
+  function wfRole(r){return WF.role(r,wfRoutes());}
+  function wfToolbar(){
+    const config=WF_CONFIG,summary=WF.totals(WF.select(S.th||[],{config,routes:wfRoutes(),view:'cleanup',campuses:chonCS(),onlyMine:S.wfMine,myRole:S.wfRole,myCampus:S.wfCampus}),config,wfRoutes());
+    const oldCount=summary.reduce((n,r)=>n+r.total,0);
+    const campusScope=chonCS().length?chonCS():(S.wfMine&&S.wfCampus?[S.wfCampus]:[]);
+    const oldSafety=WF.totals((S.th||[]).filter(r=>!campusScope.length||campusScope.includes(r.campus_code)),config,wfRoutes()).reduce((n,r)=>n+r.safety,0);
+    const cpOpts=Object.keys(CS).map(c=>'<option value="'+esc(c)+'"'+(c===S.wfCampus?' selected':'')+'>'+esc(tenCS(c))+'</option>').join('');
+    return '<div class="sohd-f"><div class="sohd-chips"><button data-sohd="wf_view" data-v="daily"'+(S.wfView==='daily'?' class="on"':'')+'>Việc hằng ngày</button><button data-sohd="wf_view" data-v="cleanup"'+(S.wfView==='cleanup'?' class="on"':'')+'>Dọn sổ ('+oldCount+')</button></div>'
+      +'<div class="sohd-chips"><label>Cơ sở của tôi <select data-wf="campus"><option value="">Chọn cơ sở</option>'+cpOpts+'</select></label><label>Vai trò của tôi <select data-wf="role"><option value="">Chọn vai trò</option><option'+(S.wfRole===WF.GD?' selected':'')+'>'+WF.GD+'</option><option'+(S.wfRole===WF.QLCM?' selected':'')+'>'+WF.QLCM+'</option></select></label>'
+      +'<label><input type="checkbox" data-wf="mine"'+(S.wfMine?' checked':'')+'> Việc của vai trò tôi</label></div>'
+      +(oldSafety?'<p class="note"><b>'+oldSafety+' hồ sơ an toàn trong Dọn sổ cần xác minh.</b> GĐ và QLCM cùng cần nắm tình hình. <button data-sohd="wf_safety">Mở Dọn sổ, tất cả vai trò</button></p>':'')
+      +'<p class="sohd-s">Lựa chọn cơ sở/vai trò chỉ lọc danh sách, không cấp thêm quyền. An toàn do QLCM phụ trách; GĐ vẫn xem ở “Tất cả”.</p>'
+      +(S.wfMine&&(!S.wfRole||!S.wfCampus)?'<p class="note">Chọn cả cơ sở và vai trò để xem việc của vai trò tôi.</p>':'')
+      +(S.wfView==='cleanup'?'<p class="sohd-s">Case mở trước 17/12/2026. Hạn rà soát đợt đầu: 24/12/2026. Case an toàn cần ưu tiên xác minh.</p><div class="tw"><table><thead><tr><th>Cơ sở</th><th>Còn lại</th><th>GĐ</th><th>QLCM</th><th>An toàn</th></tr></thead><tbody>'+summary.map(x=>'<tr><td>'+esc(tenCS(x.campus_code))+'</td><td>'+x.total+'</td><td>'+x.gd+'</td><td>'+x.qlcm+'</td><td>'+x.safety+'</td></tr>').join('')+'</tbody></table></div>':'')
+      +(!S.wfAvailable?'<p class="note">Chưa bật lưu chuyển case sang hằng ngày; cần hoàn tất cập nhật hệ thống.</p>':'')+'</div>';
+  }
+  async function wfPromote(r,btn){
+    if(!S.wfAvailable){toast('Chưa bật lưu chuyển case.');return;}
+    const matching=S.so.filter(x=>x.hanh_dong_chinh!==false&&x.loai_ca===r.loai_ca&&x.ma_ca===r.ma_ca&&x.campus_code===r.campus_code&&x.anh_chup_bang_chung?.ngay_goc===r.ngay_goc);
+    if(matching.some(x=>laMo(x)&&!cuaToi(x))){toast("Người đang phụ trách cần chuyển case này; giữ nguyên người phụ trách và lịch sử.");return;}
+    const owned=S.so.filter(x=>x.hanh_dong_chinh!==false&&x.loai_ca===r.loai_ca&&x.ma_ca===r.ma_ca&&x.campus_code===r.campus_code&&x.anh_chup_bang_chung?.ngay_goc===r.ngay_goc&&cuaToi(x)).sort((a,b)=>new Date(b.tao_luc)-new Date(a.tao_luc))[0];
+    btn.disabled=true;
+    let result;
+    if(owned){result=await sb.from('so_hanh_dong').update({chuyen_hang_ngay_luc:new Date().toISOString()}).eq('id',owned.id).select('id');}
+    else{const hd=hdTheoGoc(r,null);result=await sb.from('so_hanh_dong').insert(dongMoi(r,{hanh_dong_text:hd?.ten||'Xác minh và xử lý case còn tồn đọng',vai_tro_nhan:wfRole(r),nguoi_nhan:S.email,han_luc:new Date(hanMacDinh(r.muc)).toISOString(),chuyen_hang_ngay_luc:new Date().toISOString(),chi_so_do:DAU_VET[r.nhom_luat]})).select('id');}
+    if(result.error||!result.data?.length){btn.disabled=false;toast('Chưa chuyển được: '+esc(result.error?.message||'Tài khoản không có quyền.'));return;}
+    S.wfView='daily';await tai();
+  }
+
   // ---------- THẺ "TRƯỜNG HỢP CẦN XỬ LÝ" ----------
   function nhanMuc(r){
     if(r.muc==="24h") return '<span class="sohd-pill do">24 giờ</span>';
@@ -3453,28 +3515,32 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
   function htmlCa(r){
     const k=khoa(r.loai_ca,r.ma_ca), t=trangThaiCa(r), moCT=!!S.ct[k];
     const goc=gocGoiY(r), g=goc?S.goc[goc]:null, hd=hdTheoGoc(r,null);
-    const viSao = r.nhom_luat==="an_toan" ? viSaoAnToan(r)
+    const viSao = r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu ? 'Chưa đủ dữ liệu để kết luận. Xác minh nguồn trước.' : r.nhom_luat==="an_toan" ? viSaoAnToan(r)
       : (g ? (MAY_THAY[goc]?'máy thấy '+esc(MAY_THAY[goc])+' → có thể do: ':'')+'<b>'+doc(g.ten)+'</b> (gợi ý, chưa phải kết luận)' : "thư viện chưa có nguyên nhân cho trường hợp này");
     const nhan = canNhan(t);
     return '<div class="sohd-item" data-k="'+esc(k)+'"><div class="sohd-t">'+nhanMuc(r)+' '+esc(r.ten_hien_thi||"(không tên)")+' · '+esc(tenCS(r.campus_code))+'</div>'
+      +'<div class="sohd-s"><span class="sohd-pill">'+(wfRole(r)===WF.QLCM?'QLCM':'GĐ')+'</span> '+(r.nhom_luat==='an_toan'?'<span class="sohd-pill do">An toàn — GĐ cần nắm tình hình</span>':'')+'</div>'
       +'<div class="sohd-s">'+esc(r.cau_bang_chung)+'</div>'
       +(r.canh_bao_du_lieu?'<div class="sohd-s sohd-canh">⚠ '+esc(r.canh_bao_du_lieu)+' Chưa đủ số liệu để kết luận — kiểm tình trạng thật trong “Xem chi tiết”.</div>':'')
       +dongTrangThai(r,t)
       +(nhan?'<p class="sohd-l"><b>Vì sao:</b> '+viSao+'</p><p class="sohd-l"><b>Gợi ý:</b> '+docHoa(hd?hd.ten:"(thư viện chưa có hành động)")+'</p>':'')
       +'<div class="sohd-btns">'+(nhan&&hd?'<button class="primary" data-sohd="nhan" data-k="'+esc(k)+'">Nhận việc</button>':'')
         +'<button data-sohd="chi_tiet" data-k="'+esc(k)+'" aria-expanded="'+(moCT?"true":"false")+'">'+(moCT?"Đóng chi tiết":"Xem chi tiết")+'</button></div>'
+      +(S.wfView==='cleanup'&&S.wfAvailable?'<div class="sohd-btns"><button data-sohd="wf_promote" data-k="'+esc(k)+'">Chuyển sang việc hằng ngày</button></div>':'')
       +'<div class="sohd-slot" data-slot="'+esc(k)+'">'+(moCT?htmlChiTiet(r):'')+'</div></div>'; }
 
   // ---------- CHI TIẾT 4 BƯỚC ----------
   function buoc(n, ten, noiDung){ return '<div class="sohd-buoc"><div class="sohd-bh"><span class="sohd-so">'+n+'</span>'+esc(ten)+'</div>'+noiDung+'</div>'; }
   function ctMacDinh(r){
     const hd=hdTheoGoc(r,null);
-    return { xm:null, xmGhi:"", dung:null, goc:gocGoiY(r), gocKhac:"", hdKhac:false, viec:"", vai:vaiGoiY(hd&&hd.owner_role), nguoi:S.email, han:hanMacDinh(r.muc), baoPH:false, msg:"" }; }
+    return { xm:null, xmGhi:"", dung:null, goc:gocGoiY(r), gocKhac:"", hdKhac:false, viec:"", vai:wfRole(r), nguoi:S.email, han:hanMacDinh(r.muc), baoPH:false, msg:"" }; }
   function htmlChiTiet(r){
     const k=khoa(r.loai_ca,r.ma_ca), c=S.ct[k]; if(!c) return "";
     const t=trangThaiCa(r), an=r.nhom_luat==="an_toan";
     // Bước 1 — máy thấy gì + tình trạng thật
-    let b1='<p class="sohd-l">'+esc(r.cau_bang_chung)+'</p>';
+    let b1='<p class="sohd-l">'+esc(r.cau_bang_chung)+'</p>'
+      +'<p class="sohd-s">Nguồn: '+(an?'Tomia, hồ sơ '+esc(r.ma_ca):r.nhom_luat==='coc_cho'?'CRM tuyển sinh và điểm danh Tomia':'Điểm danh Tomia')+'.</p>'
+      +(an?wfSourceHtml({...r,loai_ca:'campus'}):'<p class="sohd-s">Thời điểm đồng bộ hồ sơ: chưa xác nhận riêng.</p>');
     if(r.canh_bao_du_lieu) b1+='<p class="sohd-l sohd-canh">⚠ '+esc(r.canh_bao_du_lieu)+' Máy chưa kết luận được, nhờ bạn kiểm tình trạng thật.</p>';
     const tt=TINH_TRANG[r.nhom_luat];
     if(tt && S.coXM){
@@ -3486,7 +3552,8 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     const daBao = c.xm && tt && c.xm!==tt[0][0];
     // Bước 2 — nguyên nhân
     let b2;
-    if(an) b2 = r.muc==="don_so"
+    if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)b2='<p class="sohd-l">Chưa kết luận nguyên nhân. Cần kiểm tra dữ liệu nguồn trước.</p>';
+    else if(an) b2 = r.muc==="don_so"
       ? '<p class="sohd-l"><b>Sự cố cũ:</b> '+viSaoAnToan(r)+'</p><p class="sohd-s">Nếu kiểm lại thấy sự cố thật sự chưa được xử lý, hãy xử lý ngay như sự cố mới.</p>'
       : '<p class="sohd-l"><b>Luật cứng về an toàn:</b> '+viSaoAnToan(r)+' Không cần chọn nguyên nhân trước, việc đầu tiên là xác minh.</p>'
         +(r.nguoi_duoc_giao?'<p class="sohd-s">Đã có người được giao: '+esc(r.nguoi_duoc_giao)+' — việc của bạn là hỏi tình hình và đóng sự cố khi xong.</p>':'');
@@ -3508,7 +3575,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     const gocChon = an ? null : (c.dung===false ? (c.goc==="khac"?null:c.goc) : gocGoiY(r));
     const hd = an ? hdAnToan(r) : (c.dung===false && c.goc==="khac" ? null : hdTheoGoc(r, gocChon));
     let b3='';
-    if(hd) b3+=opt("hd","thu_vien",vietDu(hd.ten),!c.hdKhac,"Người làm phù hợp: "+vietDu(hd.owner_role||"giám đốc cơ sở"))
+    if(hd) b3+=opt("hd","thu_vien",vietDu(hd.ten),!c.hdKhac,"Người làm phù hợp: "+wfRole(r))
       +(hd.cau_hoi_cho_nguoi?'<p class="sohd-l"><b>Câu hỏi gợi ý:</b> “'+doc(hd.cau_hoi_cho_nguoi)+'”</p>':'')
       +(hd.co_che?'<p class="sohd-s">Vì sao việc này có tác dụng: '+doc(hd.co_che)+'</p>':'');
     else b3+='<p class="sohd-s">Thư viện chưa có hành động cho nguyên nhân này — ghi việc bạn sẽ làm.</p>';
@@ -3526,10 +3593,10 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
       +'<div class="sohd-msg'+(c.msgLoi?" err":"")+'" data-msg="'+esc(k)+'">'+esc(c.msg||"")+'</div></div>';
     if(t.mo) b4='<p class="sohd-s">Trường hợp này đã có người nhận (xem dòng “Đã nhận” phía trên). Bạn vẫn có thể ghi thêm một việc khác.</p>'+b4;
     if(daBao) b4='<p class="sohd-s">Bạn đang báo tình trạng ở bước 1. Nếu vẫn cần làm việc gì, điền tiếp dưới đây.</p>'+b4;
-    return '<div class="sohd-ct" data-ct="'+esc(k)+'">'+buoc(1,"Máy thấy gì",b1)+buoc(2,an?"Vì sao phải làm":"Nguyên nhân",b2)+buoc(3,"Làm gì (từ thư viện)",b3)+buoc(4,"Ai làm, khi nào",b4)+'</div>'; }
+    return '<div class="sohd-ct" data-ct="'+esc(k)+'">'+buoc(1,"Dữ liệu đang ghi nhận",b1)+buoc(2,an?"Vì sao phải làm":"Nguyên nhân",b2)+buoc(3,"Làm gì (từ thư viện)",b3)+buoc(4,"Ai làm, khi nào",b4)+'</div>'; }
   function veChiTiet(k){ const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===k); const sl=document.querySelector('[data-slot="'+CSS.escape(k)+'"]'); if(r&&sl) sl.innerHTML=S.ct[k]?htmlChiTiet(r):""; }
   function htmlTH(){
-    const ds=chonCS(), all=(S.th||[]), loc=all.filter(r=>trongCS(r.campus_code,ds));
+    const ds=chonCS(), all=(S.th||[]), loc=WF.select(all,{config:WF_CONFIG,routes:wfRoutes(),view:S.wfView,campuses:ds,onlyMine:S.wfMine,myRole:S.wfRole,myCampus:S.wfCampus});
     const csCo=[...new Set(all.map(r=>r.campus_code))].sort((a,b)=>tenCS(a).localeCompare(tenCS(b),"vi"));
     const appCP = (()=>{ try{ return !!document.getElementById("camp").value; }catch(e){ return false; } })();
     const chips = appCP ? '<p class="sohd-s">Đang lọc theo campus chọn ở ô phía trên.</p>'
@@ -3546,9 +3613,10 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     return '<div class="card" id="sohd-th"><h2>Trường hợp cần xử lý</h2>'
       +'<p class="sub">Máy đọc số liệu → gợi ý nguyên nhân → gợi ý việc làm. <b>Nhận việc</b> để ghi vào sổ của bạn, hoặc <b>Xem chi tiết</b> để kiểm tình trạng thật, sửa nguyên nhân, đổi việc, giao cho người khác. Thư viện đang là bản nháp, chưa qua buổi duyệt.</p>'
       +chips
+      +wfToolbar()
       +htmlTomTat(loc)
       +(S.loi?'<p class="note">Chưa đọc đủ dữ liệu thư viện: '+esc(S.loi)+'</p>':'')
-      +(nhom || '<p class="sohd-s">Không có trường hợp nào'+(ds.length?' ở campus đang chọn':'')+'. Máy đang xét 3 loại: sự cố nghiêm trọng còn mở, bé mới vắng 3 buổi liền trở lên, đặt cọc quá 21 ngày chưa đi học.</p>')
+      +(nhom || (S.loi?'<p class="sohd-s">Chưa đọc được danh sách. Không thể kết luận không có case.</p>':'<p class="sohd-s">Không có trường hợp nào'+(ds.length?' ở campus đang chọn':'')+'. Máy đang xét 3 loại: sự cố nghiêm trọng còn mở, bé mới vắng 3 buổi liền trở lên, đặt cọc quá 21 ngày chưa đi học.</p>'))
       +'</div>'; }
 
   // ---------- BẢNG TÓM TẮT THEO CAMPUS (khi đang xem từ 2 campus trở lên) ----------
@@ -3606,9 +3674,10 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
   async function nhan1(k, btn){   // Nhận việc 1 chạm: mặc định từ thư viện, người làm = mình
     const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===k); if(!r) return;
     const hd=hdTheoGoc(r,null); if(!hd) return;
+    if(trangThaiCa(r).mo){toast("Case đã có người nhận. Mở chi tiết để xem người đang phụ trách.");return;}
     btn.disabled=true;
     const row=dongMoi(r,{ ma_hanh_dong:(hd.ma&&S.hd[hd.ma])?hd.ma:null, hanh_dong_text:hoa(vietDu(hd.ten)),
-      vai_tro_nhan:vaiGoiY(hd.owner_role), nguoi_nhan:S.email||null, han_luc:new Date(hanMacDinh(r.muc)).toISOString(),
+      vai_tro_nhan:wfRole(r), nguoi_nhan:S.email||null, han_luc:new Date(hanMacDinh(r.muc)).toISOString(),
       chi_so_do:DAU_VET[r.nhom_luat]||"Trường hợp được giải quyết", muc_dich:hd.co_che||null });
     const res=await sb.from("so_hanh_dong").insert(row).select("id");
     if(res.error||!res.data||!res.data.length){ btn.disabled=false; toast('<span style="flex:1">Chưa nhận được việc: '+esc(res.error?res.error.message:"không có quyền")+'</span>'); return; }
@@ -3638,6 +3707,14 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
       ma_hanh_dong: (!c.hdKhac && hd && hd.ma && S.hd[hd.ma]) ? hd.ma : null,
       hanh_dong_text: viec.slice(0,1000), vai_tro_nhan: c.vai||"Giám đốc cơ sở", nguoi_nhan: nguoi||null,
       han_luc: hanD.toISOString(), chi_so_do: DAU_VET[r.nhom_luat]||"Trường hợp được giải quyết", muc_dich: hd&&hd.co_che||null });
+    const existing=trangThaiCa(r).mo;
+    if(existing){
+      if(!cuaToi(existing))return loi("Case đã có người phụ trách. Nhờ người đó điều chỉnh vai trò hoặc người làm.");
+      const update={hanh_dong_text:chinh.hanh_dong_text,vai_tro_nhan:chinh.vai_tro_nhan,nguoi_nhan:chinh.nguoi_nhan,han_luc:chinh.han_luc,ma_goc_xac_nhan:chinh.ma_goc_xac_nhan,chan_doan_dung:chinh.chan_doan_dung,nguyen_nhan_that:chinh.nguyen_nhan_that};
+      const saved=await sb.from("so_hanh_dong").update(update).eq("id",existing.id).select("id");
+      if(saved.error||!saved.data?.length)return loi("Chưa lưu được thay đổi: "+(saved.error?.message||"Không có quyền"));
+      delete S.ct[k];await tai();return;
+    }
     const rows=[chinh];
     if(an && c.baoPH && r.muc!=="don_so"){ const ph=S.hd["H-B2.3"];
       rows.push(dongMoi(r,{ ma_hanh_dong:ph?"H-B2.3":null, hanh_dong_text:ph?hoa(vietDu(ph.ten)):"Báo rõ với phụ huynh trong 24 giờ",
@@ -3659,7 +3736,10 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     const b=e.target.closest("[data-sohd]"); if(!b) return;
     try{
       const a=b.dataset.sohd, k=b.dataset.k, id=b.dataset.id;
-      if(a==="nhan"){ await nhan1(k,b); }
+      if(a==='wf_safety'){S.wfView='cleanup';S.wfMine=false;ve();}
+      else if(a==='wf_view'){S.wfView=b.dataset.v;ve();}
+      else if(a==='wf_promote'){const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===k);if(r)await wfPromote(r,b);}
+      else if(a==="nhan"){ await nhan1(k,b); }
       else if(a==="chi_tiet"){ const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===k); if(!r) return;
         if(S.ct[k]){ delete S.ct[k]; } else { S.ct[k]=ctMacDinh(r); ghiDau("so_hd_chi_tiet", r.nhom_luat); }
         const it=b.closest(".sohd-item"); if(it){ const t=document.createElement("div"); t.innerHTML=htmlCa(r); it.replaceWith(t.firstElementChild); } }
@@ -3668,7 +3748,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
         if(ct){ const kk=ct.dataset.ct, c=S.ct[kk]; if(!c) return; docForm(ct,c);
           if(nhom==="xm") c.xm=v;
           else if(nhom==="dung"){ c.dung = v==="co"?true:v==="khong"?false:null; if(c.dung!==false){ c.goc=null; } ghiDau("so_hd_nguyen_nhan",v); }
-          else if(nhom==="goc"){ c.goc=v; const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===kk); const hd=r&&hdTheoGoc(r,v==="khac"?null:v); if(hd&&v!=="khac") c.vai=vaiGoiY(hd.owner_role); }
+          else if(nhom==="goc"){ c.goc=v; const r=(S.th||[]).find(x=>khoa(x.loai_ca,x.ma_ca)===kk); const hd=r&&hdTheoGoc(r,v==="khac"?null:v); /* Case role changes only through the explicit role field. */ }
           else if(nhom==="hd") c.hdKhac=false;
           else if(nhom==="hdk") c.hdKhac=!c.hdKhac;
           else if(nhom==="baoPH") c.baoPH=!c.baoPH;
@@ -3707,6 +3787,11 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     const capNhat=()=>{ len.style.display = (mq.matches && window.scrollY>600) ? "flex" : "none"; };
     window.addEventListener("scroll",capNhat,{passive:true}); capNhat(); }catch(e){}
 
+  document.addEventListener('change',e=>{if(!e.target?.dataset?.wf)return;
+    const a=e.target.dataset.wf;if(a==='campus')S.wfCampus=e.target.value;
+    if(a==='role')S.wfRole=e.target.value;if(a==='mine')S.wfMine=e.target.checked;
+    try{localStorage.setItem('nlba_case_view_'+S.email,JSON.stringify({campus:S.wfCampus,role:S.wfRole,mine:S.wfMine}));}catch(_){}ve();
+  });
   // App dựng lại #body mỗi khi đổi campus/khoảng thời gian → gắn lại khối này (không gọi lại máy chủ)
   const theoDoi = () => {
     const body=document.getElementById("body"); if(!body) return;
