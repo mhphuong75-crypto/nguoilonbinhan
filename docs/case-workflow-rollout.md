@@ -37,6 +37,6 @@
 
 ## Cửa kiểm tra trước khi phát hành
 
-Chưa chạy migration, chưa sửa trigger sản xuất và chưa cập nhật nhánh mặc định. Kiểm duyệt tự động đã từ chối các thay đổi cơ sở dữ liệu. Cần Hiền xác nhận chính xác hai đợt thay đổi trên và cập nhật mã dùng chung trước khi thực hiện.
+Hiền đã phê duyệt đợt 1 và triển khai giao diện. Đợt 1 đã áp dụng ngày 17/12/2026; giao dịch kiểm tra rollback xác nhận giữ mã nguồn, ghi thời gian máy chủ, nhật ký đổi vai trò, nhật ký chuyển và dấu chuyển không bị xóa. Đợt 2 chưa áp dụng. Phạm vi triển khai hiện tại không thay đổi importer Tomia hoặc hai workflow nhập đang chạy; các tệp SQL/hỗ trợ đối soát chỉ được lưu để triển khai sau. Không bật tự hoàn thành Tomia trong đợt này.
 
-Sau phê duyệt: chạy đợt 1 → kiểm tra quyền lưu/nhật ký bằng tài khoản GĐ/QLCM → triển khai giao diện → chạy đợt 2 trong phạm vi thử có kiểm soát → xác nhận không đóng sai khi lỗi → bật cờ tự đối soát. Cập nhật Word bằng ảnh chụp NLBA thật sau triển khai; không phát hành ảnh mô phỏng làm hướng dẫn chính thức. Phần thử và thông tin triển khai chỉ nằm trong tài liệu nội bộ này, không đưa vào bản hướng dẫn cơ sở.
+Thứ tự tiếp theo: triển khai giao diện đợt 1 → kiểm tra qua tài khoản GĐ/QLCM; đợt 2 chỉ thực hiện sau khi được duyệt riêng và đã chứng minh không đóng sai khi lỗi nguồn. Cập nhật Word bằng ảnh chụp NLBA thật sau triển khai; không phát hành ảnh mô phỏng làm hướng dẫn chính thức. Phần thử và thông tin triển khai chỉ nằm trong tài liệu nội bộ này, không đưa vào bản hướng dẫn cơ sở.

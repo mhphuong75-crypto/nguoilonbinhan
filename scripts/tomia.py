@@ -12,7 +12,6 @@ Moi tep Tomia co 6 sheet:
 import io, os, re, json, hashlib, datetime, urllib.request
 
 import openpyxl
-from tomia_case_completion import enabled as auto_case_enabled, batch as case_batch, failure as case_failure
 
 SB_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SB_KEY = os.environ["SUPABASE_KEY"]
@@ -356,28 +355,15 @@ def main():
         if len(page) < 1000:
             break
         offset += len(page)
-    latest = teps[-1] if teps else None
-    must_reimport_latest = False
-    if auto_case_enabled() and latest:
-        prior=json.loads(goi(f"{SB_URL}/rest/v1/nlba_tomia_case_batch?select=captured_at,source_file,complete&order=finished_at.desc&limit=1"))
-        last=prior[0] if prior else {}
-        must_reimport_latest=not(last.get('complete') and last.get('source_file')==latest['path'] and last.get('captured_at','').replace('+00:00','Z')==latest['captured_at'].replace('+00:00','Z'))
-    pending=[t for t in teps if json.dumps({"file":t["path"],"captured_at":t["captured_at"]},sort_keys=True) not in completed or (must_reimport_latest and t==latest)]
-    if auto_case_enabled() and not pending:
-        print('Tomia case source unchanged; no state update.')
-        return
-    if auto_case_enabled():
-        case_batch(goi,SB_URL,latest,[],False)
     tong = {}
     errors = []
     tickets = {}
     captured_on = {}
-    ticket_file = {}
     import_logs = []
     for tep in teps:
         ten = tep["path"]
         identity = json.dumps({"file": ten, "captured_at": tep["captured_at"]}, sort_keys=True)
-        if tep["captured_at"] and identity in completed and not (must_reimport_latest and tep==latest):
+        if tep["captured_at"] and identity in completed:
             continue
         try:
             noi_dung = goi(f"{SB_URL}/storage/v1/object/{BUCKET}/{ten}", raw=True)
@@ -399,7 +385,6 @@ def main():
                         for row in dong:
                             tickets[row["ma_ticket"]] = row
                             captured_on[row["ma_ticket"]] = tep["captured_on"]
-                            ticket_file[row["ma_ticket"]] = tep["path"]
                         continue
                     ghi(bang, dong, xd)
                     tong[bang] = tong.get(bang, 0) + len(dong)
@@ -409,7 +394,6 @@ def main():
         except Exception as e:
             print(f"  {ten}: LOI {type(e).__name__} {e}")
             errors.append(ten)
-    accepted=[]
     if tickets:
         existing = {}
         offset = 0
@@ -447,20 +431,7 @@ def main():
     if errors:
         raise RuntimeError(f"{len(errors)} tep Tomia chua nhap day du; xem cac dong LOI")
 
-    if auto_case_enabled():
-        # Only records actually present in the newest file may change action state.
-        source_rows=[r for r in accepted if ticket_file.get(r['ma_ticket'])==latest['path']]
-        result=case_batch(goi,SB_URL,latest,source_rows,True)
-        print('Tomia case action reconciliation:',result)
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception:
-        if auto_case_enabled():
-            try:
-                case_failure(goi,SB_URL)
-            except Exception as marker_error:
-                print('Could not mark unconfirmed source:',type(marker_error).__name__)
-        raise
+    main()
 

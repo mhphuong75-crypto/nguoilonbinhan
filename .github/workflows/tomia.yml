@@ -32,7 +32,6 @@ jobs:
         timeout-minutes: 30
         run: python scripts/tomia.py
         env:
-          NLBA_TOMIA_AUTO_COMPLETE: ${{ vars.NLBA_TOMIA_AUTO_COMPLETE || '0' }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       - name: Xep hang lam moi bao cao (toi da 3 lan)

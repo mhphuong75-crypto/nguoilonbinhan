@@ -1,5 +1,7 @@
 /* Browser-local extraction. No model or remote requests. */
+function normalizeBriefDates(raw){return String(raw||'').replace(/\b(\d{1,2})-(\d{1,2})-(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,(_,d1,m1,d2,m2,y2)=>{const y1=Number(y2)-(Number(m1)*100+Number(d1)>Number(m2)*100+Number(d2)?1:0);return d1+'/'+m1+'/'+y1+' - '+d2+'/'+m2+'/'+y2;});}
 function parseBriefPart(raw,folder){
+ raw=normalizeBriefDates(raw);
  const lastMatch=(re)=>Array.from(text.matchAll(new RegExp(re.source,re.flags.replace('g','')+'g'))).at(-1)||null;
  const text=raw.normalize('NFC').replace(/[\u2010-\u2015]/g,'-').replace(/\s+/g,' ').trim();
  const out=Object.fromEntries(['goal','campus','parents','message','offer','timing','results','budget','resources'].map(k=>[k,'']));
@@ -12,7 +14,7 @@ function parseBriefPart(raw,folder){
  const event=text.match(/khai trương\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);if(event)out.eventDate=event[1].padStart(2,'0')+'/'+event[2].padStart(2,'0')+'/'+event[3];
  const goals=[];for(const [re,value] of [[/thu hút lead|tạo lead|tìm kiếm khách hàng/i,'Thu hút lead'],[/nhận diện/i,'Tăng nhận diện'],[/tương tác/i,'Tăng tương tác'],[/tin nhắn|cuộc trò chuyện/i,'Tăng tin nhắn'],[/tăng\s*(?:đăng ký\s*)?tham quan|mục tiêu\s*[:：]?\s*(?:tăng\s*)?(?:đăng ký\s*)?tham quan/i,'Tăng đăng ký tham quan'],[/mục tiêu\s*[:：]?\s*(?:tăng\s*)?nhập học/i,'Tăng nhập học']])if(re.test(text))goals.push(value);
  const leads=lastMatch(/(?:thu\s*(?:về|hút)|đạt|mong muốn|mục tiêu|kết quả(?: mong muốn)?\s*[:：]?)?\s*(\d[\d.,]*)\s*(lead|lịch\s*(?:hẹn|tham quan)|cuộc trò chuyện|đăng ký tham quan|nhập học|lượt xem)/i);
- if(goals.length)set('goal',goals.join('; '));else if(labelled('mục tiêu'))set('goal',labelled('mục tiêu'));else if(leads)set('goal',/lead/i.test(leads[2])?'Thu hút lead':'Tăng '+leads[2]);
+ if(goals.length)set('goal',goals.join('; '));else if(labelled('mục tiêu')&&!/^quảng cáo\s*:?$/i.test(labelled('mục tiêu')))set('goal',labelled('mục tiêu'));else if(leads)set('goal',/lead/i.test(leads[2])?'Thu hút lead':'Tăng '+leads[2]);
  const age=lastMatch(/(?:con|trẻ|bé)?\s*(?:từ\s*)?(\d+(?:[.,]\d+)?)\s*(?:-|đến|tới)\s*(\d+(?:[.,]\d+)?)\s*(tháng|tuổi|năm)(?:\s*tuổi)?/i);
  if(age)set('parents','Phụ huynh có con '+age[1]+'–'+age[2]+' '+(/tháng/i.test(age[3])?'tháng tuổi':'tuổi'),age[0]);
  else {const oneAge=lastMatch(/(?:con|trẻ|bé)\s*(\d+)\s*(tháng|tuổi)/i);if(oneAge)set('parents','Phụ huynh có con '+oneAge[1]+' '+oneAge[2]);else if(labelled('đối tượng(?: phụ huynh)?'))set('parents',labelled('đối tượng(?: phụ huynh)?'));}
@@ -41,6 +43,7 @@ function parseBriefPart(raw,folder){
 }
 // Sequential clauses let a later correction replace just its relevant fields.
 function extractBrief(raw,folder){
+ const originalDateText=String(raw||'');raw=normalizeBriefDates(raw);
  const out=parseBriefPart(raw,folder);delete out.targetCPL;delete out.totalBudget;delete out.estimatedBudget;
  const pieces=raw.normalize('NFC').split(/\n+|[;]+|[.!?](?=\s+[^\d])|,(?!\d)/).map(x=>x.trim()).filter(Boolean);
  let timingWarnings=[],recognized=[];
@@ -73,6 +76,8 @@ function extractBrief(raw,folder){
  out.warnings=timingWarnings;
  if(/nhận diện/i.test(out.goal)&&/lead/i.test(out.results))out.warnings.push('Brief nêu mục tiêu nhận diện đồng thời yêu cầu '+out.results+'. Cần chốt mục tiêu quảng cáo trước khi lập kế hoạch; chưa tự chọn.');
  out.unparsed=pieces.filter(x=>!recognized.includes(x)&&!/^https?:/i.test(x)&&x.length>8);
+ if(/^quảng cáo\s*:/i.test(out.goal))out.goal='';if(!out.goal&&/lead/i.test(out.results))out.goal='Thu hút lead';
+ out.dateNote=originalDateText!==raw?'Ngày viết gọn được hiểu là '+out.timing+'. Kiểm tra trước khi duyệt.':'';
  out.resources=folder||out.resources;
  return out;
 }
