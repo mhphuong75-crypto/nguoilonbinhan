@@ -74,3 +74,11 @@ The dedicated RPC permits An Vu only, locks the approved brief, compares revisio
 Rendering runs in the active browser tab: closing/hiding it interrupts video generation. No third-party render charge; storage, bandwidth and device use remain. Browser MIME/codec support varies. This version exports WebM rather than MP4. Validate on target browsers and real user sessions before treating output as campaign-ready.
 
 See docs/me-content-style.md for a source-bounded preliminary guide from public Facebook content. Saving this guide does not add AI understanding to the renderer.
+
+## New options first and Meta preparation — 17/12/2026
+
+Approving a brief archives pre-existing options into history and clears active options. Pending briefs do not show old drafts. The Create action is at the beginning of Phương án mới; only options_ready products can be selected. No previously supplied mockup is reused as a newly rendered product.
+
+Approving creative creates an idempotent internal marketing_meta_draft_requests row tied to brief revision and selected option. Account 2786715471566158 and Business 1075106443960133 come from the user-provided Ads Manager URL; they are not proof of API authorization. The old ad ID in that URL is only a reference and must never be overwritten. Desired status is constrained to PAUSED. The snapshot explicitly marks budget_approved=false: brief proposal and content approval do not authorize spending. Missing Page ID, Meta authorization, objective, targeting, conversion destination, approved cap and effective schedule block creation. A browser client cannot write request states or provider IDs. Brief/option changes cancel pending requests or mark existing/processing external work for review.
+
+This is a durable preparation stage, not a connected Meta worker. No Meta ad has been created and no notification was sent. To finish: securely authorize Meta server-side with ads-management permissions, verify Page/account access, add a reviewed campaign plan, then build/test an idempotent worker that creates campaign, adset and ad with PAUSED, records real returned IDs, rechecks revision before each write and reads delivery status back before recording created_paused. Never call enable/ACTIVE. Video WebM output needs validated ingestion/transcoding support. Do not place tokens in repository, browser, request snapshot or chat.
