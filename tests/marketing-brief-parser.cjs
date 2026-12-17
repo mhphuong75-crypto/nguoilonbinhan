@@ -17,3 +17,5 @@ console.log('PASS: appended corrections replace old fields, new message/offer wi
  assert.equal(p.campus,'Kim Mã, Quốc Tử Giám');assert.equal(p.message,'không gian an toàn cho trẻ');assert.equal(p.eventDate,'15/01/2027');assert.equal(p.startISO,'2026-12-15');assert.equal(p.endISO,'2027-01-10');assert.equal(p.unparsed.length,0);
  console.log('PASS: actual two-campus brief, advertising message, distinct opening and campaign dates');
 }
+
+{const p=c.extractBrief('Mục tiêu quảng cáo:\nSố lead: 200 leads\nKhu vực: campus Quốc Tử Giám, Quảng An\nNgày chạy: từ 17-12-1/1/2027\nThông điệp: Một ngày ở ME của em bé 18-36 tháng\nNgân sách: 20 triệu');assert.equal(p.startISO,'2026-12-17');assert.equal(p.endISO,'2027-01-01');assert.equal(p.goal,'Thu hút lead');assert.equal(p.warnings.length,0);assert(p.dateNote.includes('17/12/2026'));console.log('PASS: screenshot short cross-year dates and empty advertising-goal heading');}
