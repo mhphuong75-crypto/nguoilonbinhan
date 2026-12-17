@@ -1,0 +1,25 @@
+name: Marketing Meta connection check (read only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/marketing-meta-preflight.py
+      - .github/workflows/marketing-meta-preflight.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check existing connection without creating or changing ads
+        run: python scripts/marketing-meta-preflight.py
+        env:
+          META_TOKEN: ${{ secrets.NGUOILONBINHAN_META_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
