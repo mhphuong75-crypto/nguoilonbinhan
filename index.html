@@ -3202,7 +3202,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     ["an_toan_cu","Sự cố cũ chưa đóng trên Tomia — dọn trong tuần"]];
   const WF=window.NLBACaseWorkflow;
   const WF_CONFIG={cutoff_date:"2026-12-17",cleanup_due:"2026-12-24"};
-  const nhomCa = r => (S.wfView!=="cleanup" && r.nhom_luat==="an_toan" && r.muc==="don_so") ? "an_toan_cu" : r.nhom_luat;
+  const nhomCa = r => r.nhom_luat;
   // Máy dựa vào đâu khi gợi ý nguyên nhân (đúng theo luật trong view v_lib_truong_hop)
   const MAY_THAY = { "A1.1":"CRM chưa có ngày đi học dự kiến cho bé", "A1.2":"ngày đi học dự kiến đã qua mà bé chưa đi học",
     "A2.1":"ngày đi học dự kiến còn xa", "A2.2":"ngày đi học dự kiến còn xa", "B1.1":"bé mới đi học đã vắng nhiều buổi liền" };
@@ -3323,7 +3323,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
     an_toan:"sự cố đã đóng trên Tomia hoặc đã có người được giao (trường hợp tự hết khỏi danh sách)" };
   function hdAnToan(r){
     if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)return {ma:null,ten:'Kiểm tra đúng mã hồ sơ và trạng thái mới nhất trên Tomia',owner_role:wfRole(r),co_che:'Chưa xác nhận nguồn; ưu tiên bảo vệ trẻ nếu nguy cơ đang diễn ra.'};
-    const giao = r && r.nguoi_duoc_giao, cu = r && r.muc==="don_so";
+    const giao = r && r.nguoi_duoc_giao, cu = r && WF.isOld(r,WF_CONFIG,wfRoutes());
     const ten = cu ? (giao ? "Nhắc "+giao+" cập nhật và đóng sự cố trên Tomia" : "Kiểm lại sự cố cũ với lớp, rồi đóng trên Tomia")
                    : (giao ? "Hỏi "+giao+" tình hình xử lý ngay hôm nay; đã xong thì đóng trên Tomia" : "Xác minh sự cố với lớp, giao người xử lý, rồi đóng trên Tomia");
     return {ma:null, ten:ten, owner_role:wfRole(r),
@@ -3331,7 +3331,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
       cau_hoi_cho_nguoi:null}; }
   function viSaoAnToan(r){
     if(r.ket_qua==='KHONG_DU_DU_LIEU'||r.canh_bao_du_lieu)return 'chưa xác nhận được trạng thái mới nhất của hồ sơ; cần đối chiếu nguồn.';
-    if(r.muc==="don_so") return "sự cố mức "+esc(r.muc_do||"Thấp")+" đã mở "+r.so_ngay+" ngày — nhiều khả năng đã xử lý nhưng chưa đóng trên Tomia. Dọn trong tuần để sổ sự cố đúng.";
+    if(WF.isOld(r,WF_CONFIG,wfRoutes())) return "sự cố mức "+esc(r.muc_do||"Thấp")+" đã mở "+r.so_ngay+" ngày — nhiều khả năng đã xử lý nhưng chưa đóng trên Tomia. Dọn trong tuần để sổ sự cố đúng.";
     if(r.muc_do==="Khẩn cấp"||r.muc_do==="Cao") return "sự cố mức "+esc(r.muc_do)+" còn mở — phải có người xác minh trong 24 giờ, trước mọi việc khác.";
     return "sự cố còn mở phải có người xác minh trong 24 giờ, trước mọi việc khác."; }
   function hdTheoGoc(r, goc){
@@ -3491,6 +3491,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
 
   // ---------- THẺ "TRƯỜNG HỢP CẦN XỬ LÝ" ----------
   function nhanMuc(r){
+    if(S.wfView==='daily'&&r.nhom_luat==='an_toan'&&r.muc==='don_so')return '<span class="sohd-pill do">Cần xử lý</span>';
     if(r.muc==="24h") return '<span class="sohd-pill do">24 giờ</span>';
     if(r.muc==="don_so") return '<span class="sohd-pill vien">Dọn sổ</span>';
     if(r.muc==="hanh_dong") return '<span class="sohd-pill cam">Cần làm</span>';
