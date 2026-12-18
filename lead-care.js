@@ -102,7 +102,7 @@ root.innerHTML='<style>'+
 '#lead-care-audit .lc-ids-open{display:inline-block;padding:9px 13px;border:1px solid var(--line,#dce3e0);border-radius:8px;white-space:nowrap}'+
 '@media(max-width:600px){#lead-care-audit .lc-ids-kpis{grid-template-columns:1fr}#lead-care-audit .lc-ids-kpi{padding:18px}#lead-care-audit .lc-ids-table{min-width:560px}}'+
 '</style><section class="card" data-lead-overview="large-kpis-v1"><h2>Hoạt động chăm sóc lead trong tháng</h2><p>Kỳ báo cáo: '+E(monthLabel)+'</p>'+
-'<div class="lc-ids-controls"><label>Cơ sở <select data-ids-campus><option value="">Toàn hệ thống</option>'+campuses.map(cp=>'<option value="'+E(cp)+'">'+E(cp)+'</option>').join('')+'</select></label><button type="button" data-ids-refresh>Đọc lại dữ liệu</button><small>Tự đọc lại sau khi kéo xong hoặc khi quay về tab; kiểm tra mỗi 30 giây khi tab đang mở.</small></div>'+
+'<div class="lc-ids-controls"><label>Cơ sở <select data-ids-campus><option value="">Toàn hệ thống</option>'+campuses.map(cp=>'<option value="'+E(cp)+'">'+E(cp)+'</option>').join('')+'</select></label><small>Tự đọc lại sau khi kéo xong hoặc khi quay về tab; kiểm tra mỗi 30 giây khi tab đang mở.</small></div>'+
 '<div class="lc-ids-kpis" aria-label="Tổng quan hoạt động lead">'+
 '<div class="lc-ids-kpi"><span>Tổng lead trong tháng</span><strong class="lc-ids-value" data-ids-total></strong><small data-ids-scope></small></div>'+
 '<div class="lc-ids-kpi"><span>Đã có hoạt động</span><strong class="lc-ids-value" data-ids-with></strong><small>Có Nhiệm vụ, Lịch hẹn hoặc Cuộc gọi khớp ID</small></div>'+
@@ -127,7 +127,6 @@ root.querySelector('[data-ids-campus-rows]').innerHTML=[...new Set(rr.map(r=>cle
 root.querySelector('[data-ids-list-title]').textContent='Danh sách '+missing.length+' lead '+missingLabel.toLocaleLowerCase('vi')+(confirmed?'':' — cần kiểm tra');
 root.querySelector('[data-ids-records]').innerHTML=missing.map(r=>{const href=crmLink(r),title=E(r.OpportunityCode)+' · '+E(r.OpportunityName);return '<article class="lc-ids-record"><div><h3>'+(href?'<a href="'+E(href)+'" target="_blank" rel="noopener noreferrer">'+title+'</a>':title)+'</h3><p>'+E(clean(r.CustomField17Text))+' · '+E(r.StageIDText)+'</p></div>'+(href?'<a class="lc-ids-open" href="'+E(href)+'" target="_blank" rel="noopener noreferrer">Mở hồ sơ CRM ↗</a>':'<span>Chưa có liên kết CRM hợp lệ</span>')+'</article>';}).join('')||'<p>Không có hồ sơ trong nhóm này.</p>';
 }
-root.querySelector('[data-ids-refresh]').addEventListener('click',()=>void refreshLive(true));
 select.addEventListener('change',()=>{campus=select.value;draw();});
 root.querySelector('[data-ids-missing]').addEventListener('click',()=>{list.open=true;list.scrollIntoView({block:'start',behavior:'smooth'});});
 draw();
