@@ -688,13 +688,53 @@ function taoTheNghiPhep({episodes,archived,CP,campusMap,through,episodeError,arc
   return out+'<p class="note">Đổi cơ sở hoặc chọn Toàn hệ thống ở đầu trang để xem số và danh sách tương ứng. Đã loại các mã lưu trữ có trong dữ liệu đã nhận; dữ liệu lưu trữ hiện chưa đầy đủ cho mọi cơ sở. “Có phép” không đồng nghĩa đã gọi phụ huynh.</p></div>';
 }
 
+async function docNghiPhepThang() {
+  const all=[];
+  for(let page=0;page<100;page++){
+    const r=await sb.from("v_nlba_nghi_phep_thang").select("*",{count:"exact"})
+      .order("ma_truong").order("ma_tre").range(page*1000,page*1000+999);
+    if(r.error)return r;
+    all.push(...(r.data||[]));
+    if(r.count==null)return {data:null,error:{message:"Chưa xác nhận đủ số hồ sơ nghỉ phép"}};
+    if(all.length===r.count)return {data:all,error:null};
+    if(!(r.data||[]).length||all.length>r.count)return {data:null,error:{message:"Danh sách nghỉ phép thay đổi khi tải; cần đọc lại"}};
+  }
+  return {data:null,error:{message:"Chưa tải đủ hồ sơ nghỉ phép tháng"}};
+}
+function taoTheNghiPhepThang(result,CP) {
+  let out='<div class="card"><h2>Học sinh nghỉ phép trên 5 ngày — trong tháng</h2>';
+  if(!result||result.error)return out+'<p class="gap">Chưa đọc đủ điểm danh tháng. Chưa xác định được số trẻ nghỉ trên 5 ngày và chưa đi học lại.</p></div>';
+  const all=(result.data||[]).filter(r=>!CP||campusNH(r.campus)===campusNH(CP));
+  const confirmed=all.filter(r=>r.ket_qua==='chua_di_hoc_lai');
+  const pending=all.filter(r=>['can_doi_soat_ma','chua_du_du_lieu'].includes(r.ket_qua));
+  const returned=all.filter(r=>r.ket_qua==='da_di_hoc_lai');
+  const meta=all[0]||result.data?.[0];
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const month=(meta?.dau_thang||today).slice(0,7);
+  const stamp=meta?.dong_bo_luc;
+  const synced=stamp?new Date(stamp).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa xác nhận';
+  out+='<p class="sub">'+escNH(CP||'Toàn hệ thống')+' · tháng '+escNH(month)+' · Nguồn: điểm danh Tomia</p>'
+    +'<p class="leg">Trên 5 ngày = từ 6 ngày học liên tiếp. Chỉ đếm ngày nghỉ có phép trong tháng; không cộng ngày của tháng trước. Đã đi học lại sau đợt nghỉ thì không tính.</p>'
+    +'<div class="kpis">'+kpi('Chưa đi học lại · đã xác nhận',fmt(confirmed.length),'','có điểm danh vắng ở ngày học gần nhất của cơ sở')
+    +kpi('Hồ sơ cần đối soát',fmt(pending.length),'','thiếu điểm danh mới hoặc nghi đổi mã · không cộng vào số đã xác nhận')
+    +kpi('Đã đi học lại · đã loại',fmt(returned.length),'','có điểm danh đi học sau đợt nghỉ trên cùng mã')+'</div>'
+    +'<p class="note">Mốc đồng bộ Tomia chung: '+escNH(synced)+'. Mốc điểm danh từng trẻ và từng cơ sở nằm trong bảng bên dưới.</p>';
+  if(pending.length)out+='<p class="gap">Chưa chốt được tổng số trẻ đang nghỉ: còn '+fmt(pending.length)+' hồ sơ cần đối soát. Không coi hồ sơ ngừng có điểm danh là trẻ vẫn đang nghỉ.</p>';
+  const table=rows=>'<div class="tw"><table><thead><tr><th>Mã Tomia</th><th>Học sinh</th><th>Cơ sở</th><th>Nghỉ từ</th><th>Buổi vắng cuối</th><th>Ngày học nghỉ trong tháng</th><th>Điểm danh cuối của trẻ</th><th>Mốc cơ sở</th><th>Kết quả đối chiếu</th></tr></thead><tbody>'
+    +rows.map(r=>'<tr><td>'+escNH(r.ma_tre)+'</td><td>'+escNH(r.ten_tre)+'</td><td>'+escNH(r.campus)+'</td><td>'+escNH(r.tu_ngay)+'</td><td>'+escNH(r.den_ngay)+'</td><td>'+fmt(r.so_buoi)+'</td><td>'+escNH(r.ngay_cuoi||'Chưa có')+' · '+escNH(r.trang_thai_cuoi||'')+'</td><td>'+escNH(r.moc_diem_danh||'Chưa có')+'</td><td>'+escNH(r.ket_qua==='da_di_hoc_lai'?'Đi học lại từ '+r.ngay_hoc_lai:r.ket_qua==='can_doi_soat_ma'?'Cần xác minh mã cùng tên/cơ sở: '+r.ma_can_doi_soat:r.ket_qua==='chua_du_du_lieu'?'Chưa đủ điểm danh mới để kết luận':'Chưa ghi nhận đi học lại')+'</td></tr>').join('')+'</tbody></table></div>';
+  out+=confirmed.length?table(confirmed):'<p>Chưa có hồ sơ đủ bằng chứng xác nhận đang nghỉ trên 5 ngày tại phạm vi này.</p>';
+  if(pending.length)out+='<details><summary>Cần đối soát — '+fmt(pending.length)+' hồ sơ</summary>'+table(pending)+'</details>';
+  if(returned.length)out+='<details><summary>Đã loại vì đi học lại — '+fmt(returned.length)+' hồ sơ</summary>'+table(returned)+'</details>';
+  return out+'<p class="note">Không tự gộp trẻ chỉ vì trùng tên. Các mã lưu trữ đã biết được loại khỏi số đang nghỉ.</p></div>';
+}
+
 let KHO=null, buocLai=false;   // kho tam trong bo nho: doi campus/thoi gian khong goi lai 25 truy van
 const TEN_NGUON=["ga4_daily_channel","gsc_daily","gsc_query","meta_ad_daily","meta_campaign_daily",
   "gsc_page","v_web_su_kien","v_web_trang","web_click","v_siso","mv_lead_campus","v_diem_danh",
   "v_siso (1 dòng)","v_web_tong","mv_tuan_campus","chi_tieu","mv_can_ly_do","mv_cohort_tuan",
   "mv_viec_tuan","mv_danh_sach","v_su_co","mv_nghi_chuoi","v_harasocial","v_nguoi","mv_supa","mv_nhap_hoc",
   "v_tuoi_du_lieu","lan_lam_moi","v_cho_nhap_hoc","tomia_archived","fin_campus_thang","v_hocsinh","v_hs_nghi_campus",
-  "v_hr_active","v_hr_nghiviec","v_hr_hopdong","v_ph_ketnoi","hs_churn_thang","v_gv_lop","v_nghi_lydo","crm_lead_thang","nlba_nhap_hoc_crm","amis_opportunity (mốc riêng)","amis_ph_ketnoi_ky","amis_doi_tac_ky","tomia_refresh_status","amis_hr_biendong","amis_hr_sync_state"];
+  "v_hr_active","v_hr_nghiviec","v_hr_hopdong","v_ph_ketnoi","hs_churn_thang","v_gv_lop","v_nghi_lydo","crm_lead_thang","nlba_nhap_hoc_crm","amis_opportunity (mốc riêng)","amis_ph_ketnoi_ky","amis_doi_tac_ky","tomia_refresh_status","amis_hr_biendong","amis_hr_sync_state","nghi_phep_thang"];
 const LOC_CAMPUS=[18,19];   // hai truy van duy nhat loc theo campus o phia may chu
 function thongBaoLamMoiTomia(result) {
   if (result?.error) return '<p class="note">Chưa đọc được trạng thái làm mới bảng tổng hợp.</p>';
@@ -825,7 +865,8 @@ function taoTruyVan(CP){ return [
     sb.from("stg_raw").select("ts,du_lieu").eq("nguon","amis_doi_tac_ky").order("ts",{ascending:false}).limit(1),
     sb.from("ingest_run").select("source,status,message,run_at").in("source",["tomia_refresh_request","tomia_refresh_retry"]).order("run_id",{ascending:false}).limit(1),
     sb.from("hr_raw").select("ts,du_lieu").eq("nguon","amis_hr_biendong").order("ts",{ascending:false}).limit(1000),
-    sb.from("hr_raw").select("ts,du_lieu").eq("nguon","amis_hr_sync_state").order("ts",{ascending:false}).limit(1)
+    sb.from("hr_raw").select("ts,du_lieu").eq("nguon","amis_hr_sync_state").order("ts",{ascending:false}).limit(1),
+    null // nghỉ phép tháng được đọc đủ trang trong bocMot
 ];}
 // Ban 25 truy van cung luc lam Postgres tranh CPU voi chinh no -> view nang bi
 // "canceling statement due to statement timeout". Chay theo lo nho, view nang di truoc.
@@ -837,7 +878,7 @@ const bocMot=async(CP,i)=>{
   const t=performance.now(); let r=null, thu=0;
   for(let lan=0;lan<2;lan++){
     thu++;
-    try{ r=await (TEN_NGUON[i]==="v_su_co" ? docSuCoTomia() : TEN_NGUON[i]==="nlba_nhap_hoc_crm" ? docNhapHocCRM() : TEN_NGUON[i]==="mv_nhap_hoc" ? docTomiaNhapHocDoiChieu() : TEN_NGUON[i]==="amis_opportunity (mốc riêng)" ? docMocTuyenSinhAmis() : taoTruyVan(CP)[i]); }
+    try{ r=await (TEN_NGUON[i]==="nghi_phep_thang" ? docNghiPhepThang() : TEN_NGUON[i]==="v_su_co" ? docSuCoTomia() : TEN_NGUON[i]==="nlba_nhap_hoc_crm" ? docNhapHocCRM() : TEN_NGUON[i]==="mv_nhap_hoc" ? docTomiaNhapHocDoiChieu() : TEN_NGUON[i]==="amis_opportunity (mốc riêng)" ? docMocTuyenSinhAmis() : taoTruyVan(CP)[i]); }
     catch(e){ r={data:null,error:{message:String(e&&e.message||e)}}; }
     if(!r||!r.error||!HET_GIO.test(r.error.message||"")) break;
     await new Promise(s=>setTimeout(s,700));     // het gio -> nghi mot nhip roi thu lai dung 1 lan
@@ -1450,9 +1491,7 @@ async function render(){
   // b68: nghỉ phép và lưu trữ được dựng thành hai bảng không giao nhau.
   const archiveCampusMap={};(finCampus||[]).forEach(r=>{if(r.campus_code&&r.campus_ten)archiveCampusMap[r.campus_code]=r.campus_ten});
   const archiveThrough=(dd||[]).filter(r=>!CP||campusNH(r.campus)===campusNH(CP)).map(r=>String(r.ngay||'').slice(0,10)).sort().slice(-1)[0];
-  const ngCard=taoTheNghiPhep({episodes:nghi,archived:luuTru,CP,campusMap:archiveCampusMap,through:archiveThrough,attendance:ddNay,attendanceError:!!KQ[TEN_NGUON.indexOf('v_diem_danh')]?.error,
-    episodeError:!!KQ[TEN_NGUON.indexOf('mv_nghi_chuoi')]?.error,
-    archiveError:!!KQ[TEN_NGUON.indexOf('tomia_archived')]?.error});
+  const ngCard=taoTheNghiPhepThang(KQ[TEN_NGUON.indexOf("nghi_phep_thang")],CP);
 
 
   // ----- THE: MESSENGER / ZALO (Harasocial) -----
