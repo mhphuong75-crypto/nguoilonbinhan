@@ -862,9 +862,10 @@ const TuyenSinh=(()=>{
   async function source(force){
     if(sourceCache&&!force)return sourceCache;
     try{
-      const result=await sb.from('nlba_tuyen_sinh_daily_snapshot').select('snapshot_ts,source,deposit_rows,expected_rows,union_rows,data').order('snapshot_ts',{ascending:false}).limit(1);
+      const result=await sb.from('nlba_tuyen_sinh_daily_snapshot').select('snapshot_ts,source,deposit_rows,expected_rows,union_rows,data').order('snapshot_ts',{ascending:false}).limit(24);
       if(result.error)throw result.error;
-      const r=result.data?.[0];
+      const versions=[];
+      for(const r of result.data||[]){
       if(!r||!Array.isArray(r.data))throw Error('Chưa nhận được dữ liệu tổng hợp Tuyển sinh');
       const seen=new Set(),fields=['dat_coc','du_kien_co_coc','du_kien_chua_coc','lich_tat_ca'];
       let deposits=0,expected=0;
@@ -874,10 +875,14 @@ const TuyenSinh=(()=>{
         seen.add(k);deposits+=x.dat_coc;expected+=x.lich_tat_ca;
       }
       if(deposits!==r.deposit_rows||expected!==r.expected_rows)throw Error('Chưa nhận đủ số tổng hợp Tuyển sinh');
-      return sourceCache={stamp:r.snapshot_ts,rows:r.data.map(x=>({...x,campus:cp(x.campus)})),error:null};
+      let scopeMonth=null;try{scopeMonth=JSON.parse(r.source).scope_month||null;}catch{}
+      versions.push({stamp:r.snapshot_ts,rows:r.data.map(x=>({...x,campus:cp(x.campus)})),error:null,scopeMonth});
+      }
+      if(!versions.length)throw Error('Chưa có nguồn Tuyển sinh');
+      return sourceCache={...versions[0],versions};
     }catch(error){return sourceCache={stamp:null,rows:[],error:error.message||String(error)};}
   }
-  function sourceReady(){return !state.source?.error&&!!state.source?.stamp&&Array.isArray(state.source?.rows);}
+  function sourceReady(){const versions=state.source?.versions;if(versions){const selected=versions.find(v=>!v.scopeMonth||v.scopeMonth===month);state.source=selected?{...selected,versions}:{stamp:null,rows:[],error:'Chưa có nguồn cho tháng '+month,versions};}return !state.source?.error&&!!state.source?.stamp&&Array.isArray(state.source?.rows);}
   function sum(c,key,lo=month+'-01',hi=month+'-31'){
     return (state.source?.rows||[]).filter(r=>(!c||r.campus===c)&&r.ngay>=lo&&r.ngay<=hi).reduce((n,r)=>n+(r[key]||0),0);
   }
