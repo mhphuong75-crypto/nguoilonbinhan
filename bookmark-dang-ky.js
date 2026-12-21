@@ -24,11 +24,12 @@ function read(field){const h={};for(const e of document.querySelectorAll('.title
 }
 async function settled(field,first){let prior='',same=0;for(let n=0;n<240;n++){if(popup.closed||Date.now()-start>15*60000)throw Error('Đã dừng; chưa xác nhận lưu.');await wait(250);const s=read(field);if(s&&(s.total===0||s.first===first)){const key=JSON.stringify(s);same=key===prior?same+1:0;prior=key;if(same>=6)return s;}else same=0;}throw Error('Bảng CRM chưa tải đủ hoặc ngày không khớp bộ lọc.');}
 async function filter(key){
- const filters=[...document.querySelectorAll('li.item-filter')];if(!filters.length)throw Error('Mở bảng Bộ lọc CRM trước khi chạy bookmark.');
- for(const li of filters){const input=li.querySelector('input[type="checkbox"]');if(input?.checked)li.querySelector('span[type="label"]')?.click();}
- const li=filters.find(e=>e.querySelector('input[data-pld="'+key+'"]'));if(!li)throw Error('Không thấy bộ lọc '+key);
- li.querySelector('span[type="label"]')?.click();await wait(150);
- const combo=[...li.querySelectorAll('[role="combobox"]')].find(visible);if(!combo)throw Error('Không thấy chọn ngày');combo.click();await wait(150);
+ const filters=()=>[...document.querySelectorAll('li.item-filter')];if(!filters().length)throw Error('Mở bảng Bộ lọc CRM trước khi chạy bookmark.');
+ for(let n=0;n<35;n++){const li=filters().find(e=>e.querySelector('input[type="checkbox"]')?.checked);if(!li)break;const label=li.querySelector('span[type="label"]');if(!label)throw Error('Không tắt được bộ lọc cũ');label.click();await wait(200);}
+ const li=filters().find(e=>e.querySelector('input[data-pld="'+key+'"]'));if(!li)throw Error('Không thấy bộ lọc '+key);
+ li.querySelector('span[type="label"]')?.click();await wait(200);
+ const current=filters().find(e=>e.querySelector('input[data-pld="'+key+'"]'));
+ const combo=[...current.querySelectorAll('[role="combobox"]')].find(visible);if(!combo)throw Error('Không thấy chọn ngày');combo.click();await wait(150);
  const opt=[...document.querySelectorAll('[role="treeitem"]')].find(e=>visible(e)&&e.textContent.trim()==='Tháng này');if(!opt)throw Error('Không thấy tùy chọn Tháng này');opt.click();await wait(150);
  const active=[...document.querySelectorAll('li.item-filter')].filter(e=>e.querySelector('input[type="checkbox"]')?.checked);
  if(active.length!==1||active[0].querySelector('input[type="checkbox"]').getAttribute('data-pld')!==key)throw Error('Còn bộ lọc khác; chưa đọc');
