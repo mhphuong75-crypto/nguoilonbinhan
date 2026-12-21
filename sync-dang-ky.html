@@ -1,0 +1,25 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>NLBA · Đăng ký và lịch nhập học</title><style>body{font:17px/1.7 system-ui;max-width:900px;margin:30px auto;padding:20px;background:#f1f6f3;color:#174e3c}#status{white-space:pre-wrap;padding:20px;background:white;border-radius:12px}button{font:inherit;padding:12px}</style><h1>Đăng ký và lịch nhập học</h1><p><a href="index.html?mang=tuyensinh" target="_blank">Mở NLBA / đăng nhập</a></p><p>Đọc theo Ngày đặt cọc và Ngày nhập học dự kiến; không giới hạn ngày tạo lead. Không thay cho số đã nhập học thực tế.</p><button id="auth">Kiểm tra đăng nhập</button><p id="status" role="status">Đang kiểm tra đăng nhập…</p><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script>
+'use strict';
+const sb=supabase.createClient('https://fxxgfihjirxbfmhwarkl.supabase.co','sb_publishable_nDc9MwY0OHuWCBXhc7XqqQ_4_kRsR-T'),CRM='https://amisapp.misa.vn';
+let user=null,peer=null,busy=false,done=false;const say=s=>document.getElementById('status').textContent=s;
+function notify(stamp){const notice={snapshot_ts:stamp};try{localStorage.setItem('nlba:registration-saved',JSON.stringify(notice));}catch{}try{const c=new BroadcastChannel('nlba:registration-saved');c.postMessage(notice);c.close();}catch{}}
+async function auth(){try{const r=await sb.auth.getUser();user=!r.error&&r.data?.user?.id==='698aa1a6-85a5-486d-a59b-d9d5d8293efc'&&!r.data.user.is_anonymous?r.data.user:null;say(user?'Đã đăng nhập. Chờ bookmark đọc đủ đăng ký và lịch nhập học.':'Đăng nhập NLBA bằng tài khoản Hiền, sau đó bấm Kiểm tra đăng nhập.');if(user&&peer)peer.source.postMessage({type:'NLBA_REG_READY',nonce:peer.nonce},CRM);}catch(e){say('Chưa sẵn sàng: '+e.message);}}
+document.getElementById('auth').onclick=auth;
+window.addEventListener('message',async e=>{
+ if(e.origin!==CRM||e.source!==window.opener||typeof e.data?.nonce!=='string')return;
+ if(e.data.type==='NLBA_REG_HELLO'){peer={source:e.source,nonce:e.data.nonce};if(user)e.source.postMessage({type:'NLBA_REG_READY',nonce:peer.nonce},CRM);return;}
+ if(e.data.type!=='NLBA_REG_DATA'||e.data.nonce!==peer?.nonce||busy||done)return;
+ busy=true;try{
+ if(!user)throw Error('Chưa đăng nhập');
+ say('Đang kiểm tra danh sách, lưu bản mới và đọc lại để đối chiếu…');
+ const p=e.data.payload,r=await sb.functions.invoke('nlba-registration-sync-v1',{body:p});
+ if(r.error||r.data?.ok!==true)throw Error(r.data?.error||r.error?.message||'Chưa lưu được');
+ const check=await sb.from('nlba_tuyen_sinh_daily_snapshot').select('snapshot_ts,source,deposit_rows,expected_rows,data').eq('snapshot_ts',p.captured_at).single();
+ if(check.error)throw check.error;const c=check.data;
+ if(c.deposit_rows!==r.data.registrations||c.expected_rows!==r.data.expected||c.data.reduce((n,x)=>n+x.dat_coc,0)!==c.deposit_rows||c.data.reduce((n,x)=>n+x.lich_tat_ca,0)!==c.expected_rows||JSON.parse(c.source).scope_month!==p.month)throw Error('Bản lưu chưa khớp; kiểm tra trước khi chạy lại');
+ done=true;notify(c.snapshot_ts);
+ const message='Tháng '+p.month+': '+c.deposit_rows+' đăng ký theo Ngày đặt cọc; '+c.expected_rows+' hồ sơ có lịch nhập học. Đã kiểm tra đủ trang/ID và đọc lại bản lưu. Mốc dữ liệu: '+new Date(c.snapshot_ts).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'. Quay về tab NLBA để tự cập nhật; không cần bấm tải lại.';
+ say('ĐÃ CẬP NHẬT ĐĂNG KÝ NLBA\n'+message);e.source.postMessage({type:'NLBA_REG_RESULT',nonce:peer.nonce,ok:true,message},CRM);
+ }catch(e2){say('CHƯA HOÀN TẤT: '+e2.message);e.source.postMessage({type:'NLBA_REG_RESULT',nonce:peer.nonce,ok:false,message:e2.message},CRM);}finally{busy=false;}
+});auth();
+</script></html>
