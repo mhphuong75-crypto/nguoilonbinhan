@@ -4,13 +4,13 @@ Deno.serve(async (req: Request) => {
  if (req.method !== "POST") return json({error:"method_not_allowed"},405);
  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  const authorization = req.headers.get("Authorization") || "";
- const match = authorization.match(/^Bearer[ \\t]+([^\\s]+)[ \\t]*$/i);
+ const match = authorization.match(/^Bearer[ \t]+([^\s]+)[ \t]*$/i);
  const bearer = match?.[1] || "";
  // Authorization still requires the exact same server credential.
  // Diagnostic values are booleans only; never return tokens or decoded claims.
  if (!service || !bearer || bearer !== service) return json({
   error:"service_authorization_required",
-  diagnostic_version:2,
+  diagnostic_version:3,
   server_credential_present:!!service,
   authorization_header_present:authorization.length>0,
   bearer_format_valid:!!match,
