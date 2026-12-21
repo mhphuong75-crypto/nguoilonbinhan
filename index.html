@@ -387,6 +387,18 @@ $("period").onchange=()=>{ DC.ghi("doi_thoi_gian",$("period").value); chay(); };
 $("camp").onchange=()=>{ DC.ghi("doi_campus",$("camp").value||"toàn hệ thống"); chay(); };
 $("lai").onclick=()=>{ DC.ghi("bam_tai_lai",null); buocLai=true; chay(); };
 
+/* Registration bookmark: refresh only after verified save, including hidden-tab return. */
+(()=>{const key='nlba:registration-saved';let applied='',pending='',running=false;
+ const remember=notice=>{const stamp=notice?.snapshot_ts;if(typeof stamp==='string'&&Number.isFinite(Date.parse(stamp))&&stamp!==applied){pending=stamp;void refresh();}};
+ async function refresh(){if(running||!pending||document.visibilityState==='hidden')return;running=true;const stamp=pending;pending='';try{buocLai=true;await chay();applied=stamp;}catch{pending=stamp;}finally{running=false;if(pending&&pending!==stamp)void refresh();}}
+ const check=()=>{try{remember(JSON.parse(localStorage.getItem(key)||'null'));}catch{}};
+ addEventListener('storage',e=>{if(e.key===key)check();});
+ addEventListener('focus',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
+ if(globalThis.BroadcastChannel){const channel=new BroadcastChannel(key);channel.onmessage=e=>remember(e.data);}
+ setInterval(check,30000);
+})();
+
+
 function spark(series){
   if(!series.length) return '<div class="note">Không có dữ liệu trong khoảng này</div>';
   const w=560,h=62,p=3,max=Math.max(...series.map(x=>x.v),1);
