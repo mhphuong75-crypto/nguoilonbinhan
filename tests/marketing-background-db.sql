@@ -1,4 +1,5 @@
 begin;
+update nlba_marketing_private.runtime_config set mode='production' where singleton;
 -- Transaction-only fixtures; no live campaign approval, provider call or persistent role change.
 insert into public.marketing_briefs(id,created_by,raw_brief) values('aaaaaaaa-0000-4000-8000-000000000001','698aa1a6-85a5-486d-a59b-d9d5d8293efc','TEST workflow disposable rollback only');
 insert into public.marketing_ai_roles values('698aa1a6-85a5-486d-a59b-d9d5d8293efc','budget');
@@ -81,6 +82,31 @@ select set_config('request.jwt.claims','{"sub":"f1cdc720-8f10-4e3d-9f0a-f12c4d30
 do $$begin
  if exists(select 1 from public.marketing_ai_my_roles() where role='budget') then raise exception 'spoofed email or metadata granted budget';end if;
  if exists(select 1 from public.marketing_briefs where id='aaaaaaaa-0000-4000-8000-000000000001') then raise exception 'unrelated user read private brief';end if;
+end$$;
+reset role;
+update nlba_marketing_private.runtime_config set mode='sandbox' where singleton;
+insert into public.marketing_briefs(id,created_by,raw_brief,media_files) values('aaaaaaaa-0000-4000-8000-000000000002','698aa1a6-85a5-486d-a59b-d9d5d8293efc','TEST sandbox free render, disposable rollback only','[{"path":"video","type":"video/mp4","consent":true}]');
+update public.marketing_ai_runs set stage='awaiting_direction',outputs='{"b_direction":{"production_spec_verified":true,"posters":[{"source_path":"video","source_time":0},{"source_path":"video","source_time":0}],"video":{"source_paths":["video"]}}}' where brief_id='aaaaaaaa-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"0f65c28e-ac91-4ce0-b87d-1f32a1a29c75","role":"authenticated","email":"anvu@meschool.vn"}',true);
+do $$declare r public.marketing_ai_runs;begin
+ select * into r from public.marketing_ai_runs where brief_id='aaaaaaaa-0000-4000-8000-000000000002';
+ perform public.marketing_ai_decide(r.id,r.version,'direction','Sandbox free draft');
+ if not exists(select 1 from public.marketing_ai_runs where id=r.id and stage='b_produce') then raise exception 'Sandbox did not automatically queue render';end if;
+ if exists(select 1 from public.marketing_ai_decisions where run_id=r.id and action='production_budget') then raise exception 'Invented spending approval';end if;
+end$$;
+reset role;
+set local role service_role;
+do $$declare c jsonb; jid uuid;begin
+ c=public.marketing_ai_claim();jid=(c->'job'->>'id')::uuid;
+ if c->'job'->>'step'<>'b_produce' then raise exception 'Sandbox render queue missing';end if;
+ update public.marketing_ai_jobs set lease_until=now()-interval '1 second' where id=jid;
+ c=public.marketing_ai_claim();if (c->'job'->>'failures')::integer<>1 then raise exception 'Expired lease not counted';end if;
+ update public.marketing_ai_jobs set lease_until=now()-interval '1 second' where id=jid;
+ c=public.marketing_ai_claim();if (c->'job'->>'failures')::integer<>2 then raise exception 'Second expired lease not counted';end if;
+ update public.marketing_ai_jobs set lease_until=now()-interval '1 second' where id=jid;
+ c=public.marketing_ai_claim();if c is not null then raise exception 'Expired worker retried without bound';end if;
+ if not exists(select 1 from public.marketing_ai_jobs where id=jid and state='blocked' and last_error='worker_lease_expired') then raise exception 'Expired worker not blocked';end if;
 end$$;
 reset role;
 select 'PASS: outbox, dedup, exclusive lease, stale lease, duplicate finish, role guards, direction gate, spending gate, stale revision cancellation' as verification;

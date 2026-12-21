@@ -174,7 +174,7 @@ td.bd{text-align:right;line-height:1.35;padding:8px}
 
 <script src="marketing-brief-parser.js?v=20261217-short-dates-v6"></script>
 <script src="marketing-design-reader.js?v=20261215"></script>
-<script src="marketing-workflow.js?v=20261221-background-v1"></script>
+<script src="marketing-workflow.js?v=20261221-b0-scenes-v2"></script>
 <script src="marketing-create.js?v=20261221-background-v1"></script>
 <script src="lead-care.js?v=20261218-auto-only"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -249,7 +249,7 @@ window.CDDuyet=(function(){
     try{
       var v=await SB.rpc("cd_vai_tro");
       var vai=v&&v.data;
-      if(!vai){root.innerHTML='<div class="card"><h2>Hộp duyệt Campaign Desk</h2><p class="sub">Email này chưa có trong danh sách người duyệt. Nhắn Phương để được thêm.</p></div>';return;}
+      if(!vai){root.innerHTML='<div class="card"><h2>Hộp duyệt Campaign Desk</h2><p class="sub">Tài khoản này không xử lý hộp duyệt cũ. Quyền duyệt trong luồng Marketing mới hiển thị ở phần hồ sơ phía trên.</p></div>';return;}
       var rs=await Promise.all([
         SB.from("campaign_posts").select("*").order("gio_dang_de_xuat",{ascending:true,nullsFirst:false}).limit(200),
         SB.from("decision_slips").select("*").eq("decision_group","Campaign Desk").order("created_at",{ascending:false}).limit(100)
@@ -3865,6 +3865,7 @@ sb.auth.onAuthStateChange(async(_e,session)=>{ if(session) vao(session); });
 </script>
 
 </body></html>
+
 
 
 
