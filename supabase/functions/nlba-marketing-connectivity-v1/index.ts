@@ -3,7 +3,23 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 Deno.serve(async (req: Request) => {
  if (req.method !== "POST") return json({error:"method_not_allowed"},405);
  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- if (!service || req.headers.get("Authorization") !== "Bearer " + service) return json({error:"service_authorization_required"},403);
+ const authorization = req.headers.get("Authorization") || "";
+ const match = authorization.match(/^Bearer[ \\t]+([^\\s]+)[ \\t]*$/i);
+ const bearer = match?.[1] || "";
+ // Authorization still requires the exact same server credential.
+ // Diagnostic values are booleans only; never return tokens or decoded claims.
+ if (!service || !bearer || bearer !== service) return json({
+  error:"service_authorization_required",
+  diagnostic_version:2,
+  server_credential_present:!!service,
+  authorization_header_present:authorization.length>0,
+  bearer_format_valid:!!match,
+  supplied_key_is_legacy_jwt:bearer.startsWith("eyJ") && bearer.split(".").length===3,
+  supplied_key_is_new_secret:bearer.startsWith("sb_secret_"),
+  supplied_key_is_openai:bearer.startsWith("sk-"),
+  credential_matches_server:!!service && !!bearer && bearer===service,
+  openai_request_sent:false
+ },403);
  let body; try {body=await req.json();} catch {return json({error:"invalid_json"},400);}
  const key=Deno.env.get("OPENAI_API_KEY");
  const shot=Deno.env.get("SHOTSTACK_API_KEY");
