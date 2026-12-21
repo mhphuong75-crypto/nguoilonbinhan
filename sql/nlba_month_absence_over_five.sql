@@ -25,7 +25,7 @@ WITH p AS (
  SELECT ma_truong,ma_tre,max(ngay) AS ngay_cuoi,
  (array_agg(trang_thai ORDER BY ngay DESC))[1] AS trang_thai_cuoi FROM d GROUP BY ma_truong,ma_tre
 ), sync AS (
- SELECT max(moc) AS dong_bo_luc FROM public.moc_du_lieu WHERE nguon='tomia'
+ SELECT max(lan_cuoi) AS dong_bo_luc FROM public.v_tuoi_du_lieu WHERE nguon='Tomia'
 ), audit AS (
  SELECT r.*,public.chuan_campus(r.ten_truong) AS campus,s.moc_diem_danh,o.ngay_cuoi,o.trang_thai_cuoi,
  p.dau_thang,p.hom_nay,sync.dong_bo_luc,
