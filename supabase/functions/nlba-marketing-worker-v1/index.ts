@@ -1,3 +1,4 @@
+import {b0PromptVersion,meVideoReferencePack} from './creative-reference.js';
 import {authorize,safeError,requestFor,readBounded} from './core.js';
 import {storyboardSchema,evidenceSheetSpec,validateStoryboard,storyboardRenderSpec} from './storyboard.js';
 const env=(n)=>Deno.env.get(n)||'';
@@ -26,7 +27,7 @@ async function ai(step,context){
  const text=(d.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('');
  let proposal;try{proposal=JSON.parse(text);}catch{throw safeError('openai_invalid_json');}
  if(!proposal.summary||typeof proposal.proposal!=='string'||!Array.isArray(proposal.questions))throw safeError('openai_invalid_output');
- return {...proposal,source_revision:context.brief.revision,model:d.model,usage:d.usage,generated_at:new Date().toISOString(),requires_human_approval:true};
+ return {...proposal,source_revision:context.brief.revision,model:d.model,usage:d.usage,generated_at:new Date().toISOString(),requires_human_approval:true,...(step==='b_direction'?{b0_prompt_version:b0PromptVersion,reference_pack_version:meVideoReferencePack.version,reference_ids:meVideoReferencePack.references.map(x=>x.id)}:{})};
 }
 async function checkpoint(job,progress){if(!await rpc('marketing_ai_checkpoint',{p_job:job.id,p_lease:job.lease_token,p_progress:progress}))throw safeError('stale_job');}
 async function signedMedia(f,brief){
@@ -135,7 +136,7 @@ Deno.serve(async req=>{
  if(!authorize(req.headers,[LEGACY,...keys]))return reply({error:'service_authorization_required'},403);
  let body;try{body=await req.json();}catch{return reply({error:'invalid_json'},400);}
  try{
-  if(body.action==='status')return reply({openai_secret_present:!!env('OPENAI_API_KEY'),shotstack_secret_present:!!env('SHOTSTACK_API_KEY')||!!env('SHOTSTACK_SANDBOX_API_KEY'),shotstack_sandbox_secret_present:!!env('SHOTSTACK_SANDBOX_API_KEY'),shotstack_production_secret_present:!!env('SHOTSTACK_API_KEY'),shotstack_environment:await rpc('marketing_ai_runtime_mode'),gateway_credential_is_jwt:LEGACY.startsWith('eyJ'),worker_ready:true});
+  if(body.action==='status')return reply({openai_secret_present:!!env('OPENAI_API_KEY'),shotstack_secret_present:!!env('SHOTSTACK_API_KEY')||!!env('SHOTSTACK_SANDBOX_API_KEY'),shotstack_sandbox_secret_present:!!env('SHOTSTACK_SANDBOX_API_KEY'),shotstack_production_secret_present:!!env('SHOTSTACK_API_KEY'),shotstack_environment:await rpc('marketing_ai_runtime_mode'),gateway_credential_is_jwt:LEGACY.startsWith('eyJ'),worker_ready:true,b0_prompt_version:b0PromptVersion,reference_pack_version:meVideoReferencePack.version,reference_count:meVideoReferencePack.references.length});
   if(body.action==='configure_cron'){
    // Some hosted projects map the deprecated SERVICE_ROLE env name to sb_secret.
    // A current project anon JWT supplies only the gateway layer; SERVER still authorizes work.
