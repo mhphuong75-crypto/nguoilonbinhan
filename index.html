@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{--bg:#F4F6F5;--surface:#fff;--sunk:#EDF1EF;--line:#DCE3E0;--ink:#141D1B;--ink2:#42514E;
---muted:#6E7D79;--accent:var(--accent);--soft:#E1EEE9;--good:#4F7A1E;--warn:var(--warn);--crit:#A93126;
+--muted:#6E7D79;--accent:#246B59;--soft:#E1EEE9;--good:#4F7A1E;--warn:#966517;--crit:#A93126;
 --shadow:0 1px 2px rgba(20,29,27,.06),0 6px 20px -12px rgba(20,29,27,.22)}
 @media(prefers-color-scheme:dark){:root{--bg:#0D1210;--surface:#151D1B;--sunk:#1D2724;--line:#2A3633;
 --ink:#E7EDEA;--ink2:#B4C1BD;--muted:#8B9995;--accent:#4EB69D;--soft:#173029;--good:#8DBE4E;
@@ -75,6 +75,12 @@ border-radius:0 10px 10px 0;padding:12px 14px;margin-top:13px}
 .login input{width:100%;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
 background:var(--surface);color:var(--ink);margin-bottom:10px;text-align:center}
 .login button{width:100%;padding:12px}
+/* Login remains readable while the request is pending. */
+.login button.primary{background:#246B59;color:#fff;border-color:#246B59;font-weight:600;opacity:1}
+.login button.primary:hover:not(:disabled){background:#1C5547;border-color:#1C5547}
+.login button.primary:disabled{background:#45675E;color:#fff;border-color:#45675E;opacity:1;cursor:wait}
+.login button.primary:focus-visible{outline:3px solid var(--accent,#246B59);outline-offset:3px}
+@media(prefers-color-scheme:dark){.login button.primary{background:#4EB69D;border-color:#4EB69D;color:#0D1210}.login button.primary:hover:not(:disabled){background:#69C6AF;border-color:#69C6AF}.login button.primary:disabled{background:#45675E;border-color:#45675E;color:#fff}}
 .msg{margin-top:14px;font-size:13.5px;padding:11px;border-radius:10px}
 .msg.ok{background:var(--soft);color:var(--accent)}
 .msg.err{background:#FAE5E2;color:var(--crit)}
@@ -366,13 +372,25 @@ const dec=(n,d=1)=>n==null||!isFinite(n)?"—":(+n).toFixed(d).replace(".",",");
 const shift=(iso,d)=>{const t=new Date(iso+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+d);return t.toISOString().slice(0,10)};
 
 $("send").onclick=async()=>{
+  if($("send").disabled)return;
   const email=$("email").value.trim();
   if(!email){$("msg").className="msg err";$("msg").textContent="Chưa nhập email.";return}
-  $("send").disabled=true;$("send").textContent="Đang gửi…";
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split("#")[0]}});
-  $("send").disabled=false;$("send").textContent="Gửi link đăng nhập";
-  if(error){$("msg").className="msg err";$("msg").textContent="Lỗi: "+error.message}
-  else{$("msg").className="msg ok";$("msg").textContent="Đã gửi. Mở email và bấm vào link — link dùng được một lần."}
+  if(!$("email").checkValidity()){$("email").reportValidity();return}
+  $("send").disabled=true;$("send").textContent="Đang gửi…";$("send").setAttribute("aria-busy","true");
+  $("msg").className="";$("msg").textContent="";
+  try{
+    const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split("#")[0]}});
+    if(error)throw error;
+    $("msg").className="msg ok";$("msg").textContent="Đã gửi. Mở email và bấm vào link — link dùng được một lần.";
+  }catch(error){
+    const detail=String(error&&error.message||error||"");
+    $("msg").className="msg err";
+    $("msg").textContent=/failed to fetch|networkerror|load failed|network request failed/i.test(detail)
+      ?"Chưa kết nối được dịch vụ đăng nhập nên chưa xác nhận gửi email. Hãy thử đổi Wi-Fi/4G hoặc tạm tắt VPN, rồi bấm gửi lại."
+      :error&&error.status===429?"Bạn vừa gửi yêu cầu quá nhanh. Vui lòng chờ một phút rồi thử lại.":"Chưa gửi được link đăng nhập: "+detail;
+  }finally{
+    $("send").disabled=false;$("send").textContent="Gửi link đăng nhập";$("send").removeAttribute("aria-busy");
+  }
 };
 $("email").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});
 $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
