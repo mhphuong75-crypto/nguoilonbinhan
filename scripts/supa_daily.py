@@ -61,17 +61,28 @@ def parse_file(data, group, path):
             # Check each nonempty response ID was actually parsed; an empty form is allowed,
             # but rows with an ID and no valid date/answers are not silently discarded.
             header = None
+            first_answer = None
+            question_cols = []
             found_ids = set()
+            empty_rows = 0
             for row in ws.iter_rows(values_only=True):
                 if header is None:
                     labels = [(chu(v, 60) or "").lower() for v in row]
-                    if "người trả lời" in labels and "id" in labels:
+                    if any("người trả lời" in x for x in labels) and "id" in labels:
                         header = labels.index("id")
+                        meta = {"id", "người trả lời", "địa điểm", "ngày thực hiện", "quản lý trực tiếp", "mã địa điểm", "mã nhân viên", "stt"}
+                        first_answer = max(j for j, x in enumerate(labels) if x in meta) + 1
+                        question_cols = [j for j in range(first_answer, len(labels)) if labels[j]]
                 elif header < len(row):
                     pid = chu(row[header], 60)
                     if pid:
-                        found_ids.add(pid)
+                        if any(j < len(row) and chu(row[j], 200) for j in question_cols):
+                            found_ids.add(pid)
+                        else:
+                            empty_rows += 1
             if header is None or found_ids != {r["id"] for r in p}:
+                print("SUPA validation: form", codes.index(code)+1, "header found", header is not None,
+                      "answered IDs", len(found_ids), "parsed", len(p), "blank-answer rows", empty_rows, flush=True)
                 raise ValueError("worksheet responses missing or invalid")
             phieu.extend(p)
             truot.extend(t)
