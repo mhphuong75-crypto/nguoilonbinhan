@@ -93,15 +93,46 @@ def parse_file(data, group, path):
         wb.close()
 
 
+def request_json(path, payload=None, method="POST", timeout=110, prefer=None):
+    encoded = None if payload is None else json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    headers = {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"}
+    if prefer:
+        headers["Prefer"] = prefer
+    req = urllib.request.Request(SB_URL+path,data=encoded,method=method,headers=headers)
+    with urllib.request.urlopen(req,timeout=timeout) as response:
+        data = response.read()
+        return json.loads(data) if data else None
+
+
+def chunks(rows, max_bytes=700000, max_rows=3000):
+    result = []
+    part, size = [], 0
+    for row in rows:
+        n=len(json.dumps(row,ensure_ascii=False,separators=(",", ":")).encode())+1
+        if part and (size+n>max_bytes or len(part)>=max_rows):
+            result.append(part)
+            part,size=[],0
+        part.append(row)
+        size+=n
+    if part or not result:
+        result.append(part)
+    return result
+
+
 def publish(ids, p, t):
-    payload = json.dumps({"p_raw_ids": ids, "p_phieu": p, "p_truot": t},
-                         ensure_ascii=False, separators=(",", ":")).encode()
-    req = urllib.request.Request(
-        SB_URL + "/rest/v1/rpc/nlba_supa_publish_v1", data=payload, method="POST",
-        headers={"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY,
-                 "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=240) as response:
-        return json.load(response)
+    batch = "-".join(map(str,ids))
+    # Clear only the current export's unpublished staging, never the published tables.
+    request_json("/rest/v1/nlba_supa_stage_v1?batch=eq."+batch,method="DELETE",prefer="return=minimal")
+    pp,tt=chunks(p),chunks(t)
+    for kind,parts in (("p",pp),("t",tt)):
+        for i,data in enumerate(parts):
+            request_json("/rest/v1/nlba_supa_stage_v1?on_conflict=batch,kind,part",
+                         {"batch":batch,"kind":kind,"part":i,"data":data},
+                         prefer="resolution=merge-duplicates,return=minimal")
+        print("SUPA staged",kind,"parts",len(parts),flush=True)
+    return request_json("/rest/v1/rpc/nlba_supa_publish_staged_v1",
+        {"p_raw_ids":ids,"p_phieu_parts":len(pp),"p_truot_parts":len(tt),"p_phieu_count":len(p),"p_truot_count":len(t)},
+        timeout=180)
 
 
 def main():
