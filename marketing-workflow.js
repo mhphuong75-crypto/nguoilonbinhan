@@ -6,6 +6,23 @@
  let seq=0,timer;const urls=new Map();
  const actions={awaiting_direction:['creative','direction','AN VŨ · DUYỆT HƯỚNG SÁNG TẠO'],awaiting_production_budget:['budget','production_budget','ĐỨC ANH · DUYỆT CHI PHÍ DỰNG'],awaiting_quality:['quality','quality','HIỀN · XÁC NHẬN ĐÃ KIỂM CHẤT LƯỢNG'],awaiting_product:['creative','product','AN VŨ · DUYỆT BỘ SẢN PHẨM'],awaiting_plan:['budget','plan','ĐỨC ANH · DUYỆT LỊCH VÀ NGÂN SÁCH']};
  function proposal(x,title){if(!x)return '';return '<section><h4>'+esc(title)+'</h4><p>'+esc(x.summary)+'</p>'+(x.proposal?'<p style="white-space:pre-wrap">'+esc(x.proposal)+'</p>':'')+(x.questions?.length?'<p>'+(x.ready_for_approval===true?'Các điểm An Vũ có thể góp ý thêm (nếu muốn):':'Cần làm rõ:')+'</p><ul>'+x.questions.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul>':'')+(x.assumptions?.length?'<p>Giả định cần xác nhận:</p><ul>'+x.assumptions.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul>':'')+'</section>';}
+
+ function b0Progress(b,run,jobs){
+  if(run.stage!=='b_direction')return '';
+  const job=jobs.find(j=>j.step==='b_direction'&&j.cycle===run.cycle);
+  if(!job)return '<section aria-label="Tiến độ B0"><h4>Tiến độ B0</h4><p>Đang chờ nhận trạng thái tác vụ.</p></section>';
+  const files=(b.media_files||[]).filter(f=>f.consent===true);
+  const inspection=job.progress?.inspection||{};
+  const done=files.filter(f=>inspection[f.path]?.artifact_path).length;
+  const stopped=['blocked','failed','cancelled'].includes(job.state);
+  const all=files.length>0&&done===files.length;
+  let current=stopped?'Tác vụ đang dừng — cần kiểm tra.':all?(job.state==='running'?'Đang lập và kiểm tra bảng cảnh B0.':'Đã đọc xong tư liệu; chờ lượt lập hoặc kiểm tra bảng cảnh.'):'Đang chuẩn bị khung hình để B0 đọc tư liệu.';
+  if(job.last_error&&!stopped)current='Có lỗi ở lượt trước; đang chờ thử lại. '+current;
+  const t=Date.parse(job.updated_at),time=Number.isFinite(t)?new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có';
+  const rows=files.map(f=>{const m=inspection[f.path];return '<li><strong>'+esc(f.name||'Tư liệu')+'</strong> — '+(m?.artifact_path?'✓ Đã lưu ảnh/khung hình để B0 đọc':m?.id?'Đã gửi xử lý; đang chờ khung hình':m?.submission_started?'Đang kiểm tra kết quả gửi xử lý':'Chưa bắt đầu')+'</li>';}).join('');
+  return '<section aria-label="Tiến độ B0" style="padding:16px;border:1px solid #b7d3c3;border-radius:12px;background:#f0f7f2;color:#18443c"><h4 style="margin:0 0 10px">Tiến độ B0 · '+done+'/'+files.length+' tư liệu đã chuẩn bị xong</h4><p><strong>'+esc(current)+'</strong></p><ol><li>Chuẩn bị ảnh/khung hình: '+(all?'đã xong':'đang xử lý')+'</li><li>Lập và kiểm tra bảng cảnh: '+(all?'bước hiện tại':'chưa đến bước này')+'</li><li>An Vũ xem và duyệt: chưa đến bước này</li></ol><ul>'+rows+'</ul>'+(job.last_error?'<p role="alert">'+esc(errors[job.last_error]||'Lỗi xử lý: '+job.last_error)+'</p>':'')+'<p>Lần ghi nhận tác vụ gần nhất: '+esc(time)+' (giờ Việt Nam).</p><p>Màn hình tự kiểm tra trạng thái mỗi 5 giây; máy chủ lấy tác vụ mỗi phút. Có thể chuyển tab hoặc đóng trình duyệt. Chưa có thời gian hoàn tất chính xác; không hiển thị phần trăm ước đoán.</p></section>';
+ }
+
  async function mount(sb,b,refresh){
   const panel=document.querySelector('[data-ai-panel]');if(!panel)return;clearTimeout(timer);const mine=++seq;
   if(!b){panel.hidden=true;return;}panel.hidden=false;panel.innerHTML='<h3>Luồng A–B–C–D chạy nền</h3><p>Đang đọc trạng thái…</p>';
@@ -14,13 +31,14 @@
    const [rr,roleResult]=await Promise.all([sb.from('marketing_ai_runs').select('*').eq('brief_id',b.id).eq('source_revision',b.revision).maybeSingle(),sb.rpc('marketing_ai_my_roles')]);
    if(mine!==seq||!panel.isConnected)return;if(rr.error||roleResult.error)throw rr.error||roleResult.error;
    run=rr.data;roles=(roleResult.data||[]).map(x=>x.role);
-   const jobs=run?await sb.from('marketing_ai_jobs').select('id,step,state,last_error,run_id,updated_at').eq('run_id',run.id).order('created_at',{ascending:false}):{data:[]};if(jobs.error)throw jobs.error;
+   const jobs=run?await sb.from('marketing_ai_jobs').select('id,step,state,last_error,run_id,cycle,progress,updated_at').eq('run_id',run.id).order('created_at',{ascending:false}):{data:[]};if(jobs.error)throw jobs.error;
    if(mine!==seq||!panel.isConnected)return;
    const legacy=document.querySelector('[data-mc-legacy]');if(legacy){legacy.hidden=!!run;legacy.style.display=run?'none':'';}
    if(!run){panel.innerHTML='<h3>Luồng A–B–C–D chạy nền</h3><p>Hồ sơ này được tạo trước khi bật bộ xử lý nền. Chưa tự chạy lại hoặc thay đổi bản duyệt cũ.</p>'+(roles.includes('creative')&&['pending_brief','waiting_connections'].includes(b.status)?'<button data-ai-action="start">AN VŨ · MỞ LUỒNG AI CHO PHIÊN BẢN NÀY</button>':'<p>Với hồ sơ đã có sản phẩm cũ, sửa brief và duyệt lại để dùng luồng AI.</p>');return;}
    const ownJobs=(jobs.data||[]).filter(x=>x.run_id===run.id);const signature=JSON.stringify([run,ownJobs]);if(signature===last)return;last=signature;
    const oldNote=panel.querySelector('textarea')?.value||'';const x=run.outputs||{},a=actions[run.stage],fileName=p=>(b.media_files||[]).find(f=>f.path===p)?.name||'Tư liệu cần bổ sung';
    let html='<h3>Luồng A–B–C–D · Brief v'+b.revision+' · Vòng '+run.cycle+'</h3><p><strong>'+esc(labels[run.stage]||run.stage)+'</strong></p><p>Hệ thống tiếp tục chạy khi đóng ChatGPT/trình duyệt. Tác vụ được lấy mỗi phút.</p>';
+   html+=b0Progress(b,run,ownJobs);
    const currentError=run.last_error||ownJobs.find(j=>j.state==='blocked')?.last_error;if(currentError)html+='<p role="alert">Đang dừng: '+esc(errors[currentError]||'Bộ xử lý cần kiểm tra: '+currentError)+'</p>';
    html+=proposal(x.a_review,'A · Phản biện brief')+proposal(x.b_direction,'B0 · Bản đề xuất để An Vũ duyệt');
    if(x.b_direction){const bd=x.b_direction;html+='<p>'+esc(bd.media_reading==='sampled_frames'?(bd.reading_scope||'Đã đọc ảnh/khung mẫu có mốc thời gian, chưa nghe âm thanh.'):'AI chưa xem nội dung tư liệu.')+' '+(bd.production_spec_verified===false?'Bản B0 cần chỉnh hoặc bổ sung tư liệu. Chưa mở duyệt để sản xuất.':'An Vũ đối chiếu tư liệu và bản mô tả dưới đây trước khi duyệt.')+'</p>'+(bd.posters||[]).map((p,i)=>'<h4>Poster '+(i+1)+' · '+esc(p.headline)+'</h4><p>Tư liệu: '+esc(fileName(p.source_path))+(Number.isFinite(p.source_time)?' · khung tại '+p.source_time+' giây':'')+'</p><p>Chi tiết đã thấy: '+esc(p.observation||'Chưa có')+'</p><p>Câu chính: '+esc(p.headline)+'<br>Câu phụ: '+esc(p.tagline||'')+'<br>Lời mời: '+esc(p.cta||'')+'</p><p>Bố cục: '+esc(p.layout==='headline_bottom'?'Câu chính ở dưới ảnh':'Câu chính ở trên ảnh')+' · Màu '+esc(p.palette==='pink'?'hồng':'xanh')+' · Font Open Sans</p><p style="white-space:pre-wrap">'+esc(p.caption)+'</p>').join('')+'<h4>Video 15 giây · '+esc(bd.video?.headline)+'</h4><p style="white-space:pre-wrap">'+esc(bd.video?.caption)+'</p>';
@@ -43,5 +61,5 @@
   }catch(e){const node=panel.querySelector('[data-ai-message]');if(node)node.textContent='Chưa lưu: '+e.message;else alert('Chưa lưu: '+e.message);}finally{if(button.isConnected)button.disabled=false;}};
   await read();
  }
- g.NLBAMarketingWorkflow={mount,labels,actions,errors};
+ g.NLBAMarketingWorkflow={mount,labels,actions,errors,b0Progress};
 })(typeof window!=='undefined'?window:globalThis);
