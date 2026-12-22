@@ -145,6 +145,8 @@ def main():
     if state and state[0]["luc"] >= max(row["ts"] for row in pair):
         print("SUPA: newest complete pair already published.")
         return
+    # Fail fast while staged-publish migration is unavailable. Do not send oversized payloads.
+    goi(SB_URL + "/rest/v1/nlba_supa_stage_v1?select=batch&limit=1")
     p, t = [], []
     for row in pair:
         meta = row["du_lieu"]
