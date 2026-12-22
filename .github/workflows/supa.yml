@@ -1,0 +1,31 @@
+name: SUPA Checklist - xu ly ngay sau bookmark
+
+on:
+  repository_dispatch:
+    types: [supa-checklist-ready]
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 1-4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nlba-supa-checklist
+  cancel-in-progress: false
+
+jobs:
+  supa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install openpyxl==3.1.5
+      - name: Validate latest pair and publish report
+        run: python -u scripts/supa_daily.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
