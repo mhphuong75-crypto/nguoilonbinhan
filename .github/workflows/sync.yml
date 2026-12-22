@@ -27,15 +27,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-      - name: Boc checklist SUPA trong kho
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 20
-        run: python scripts/supa.py
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-
       - name: Lam moi kho (mv_*)
         if: always()
         timeout-minutes: 12
