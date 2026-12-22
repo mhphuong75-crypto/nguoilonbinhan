@@ -128,7 +128,7 @@ async function produce(ctx){
   if(!upload.ok)throw safeError('artifact_upload_failed',true);
   saved.path=path;saved.type=type;saved.headline=output.headline;saved.caption=output.caption;saved.source_paths=output.source_paths;await checkpoint(ctx.job,progress);
  }
- return {artifacts:Object.values(progress.renders).map(x=>({path:x.path,type:x.type,headline:x.headline,caption:x.caption,source_paths:x.source_paths,environment:x.environment})),source_revision:ctx.brief.revision,rendered_at:new Date().toISOString(),note:'Tư liệu thật, giữ toàn khung, không thêm âm thanh. Chờ Hiền kiểm chất lượng và An Vũ duyệt sản phẩm.'};
+ return {artifacts:Object.values(progress.renders).map(x=>({path:x.path,type:x.type,headline:x.headline,caption:x.caption,source_paths:x.source_paths,environment:x.environment})),source_revision:ctx.brief.revision,rendered_at:new Date().toISOString(),note:'Tư liệu thật, giữ toàn khung, không thêm âm thanh. Chờ An Vũ kiểm tra toàn bộ chất lượng và duyệt sản phẩm.'};
 }
 Deno.serve(async req=>{
  if(req.method!=='POST')return reply({error:'method_not_allowed'},405);

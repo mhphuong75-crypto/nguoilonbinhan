@@ -1,5 +1,5 @@
 // No provider tools, arbitrary URLs, Meta writes, or approval authority.
-export const stages={a_review:'awaiting_brief',b_direction:'awaiting_direction',b_produce:'awaiting_quality',c_plan:'awaiting_plan',d_report:'report_ready'};
+export const stages={a_review:'awaiting_brief',b_direction:'awaiting_direction',b_produce:'awaiting_product',c_plan:'awaiting_plan',d_report:'report_ready'};
 export const safeError=(code,retry=false)=>Object.assign(new Error(code),{code,retry});
 export function authorize(headers,accepted){
  const bearer=(headers.get('Authorization')||'').match(/^Bearer[ \t]+([^\s]+)[ \t]*$/i)?.[1]||'';
